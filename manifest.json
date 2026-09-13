@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
   "name": "MindFulCloud",
-  "version": "6.0.0",
+  "version": "7.1.8",
   "description": "De-clutter your digital space across multiple platforms.",
   "permissions": ["storage", "activeTab"],
   "host_permissions": [
-    "*://*.youtube.com/*",
+    "*://youtube.com/*",
+    "*://www.youtube.com/*",
+    "*://m.youtube.com/*",
     "*://*.reddit.com/*",
     "*://*.twitter.com/*",
     "*://*.x.com/*",
@@ -24,7 +26,9 @@
   "content_scripts": [
     {
       "matches": [
-        "*://*.youtube.com/*",
+        "*://youtube.com/*",
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*",
         "*://*.reddit.com/*",
         "*://*.twitter.com/*",
         "*://*.x.com/*",
@@ -33,9 +37,6 @@
       "js": ["shared/settings.js", "content.js"],
       "css": [
         "styles/youtube/youtube-clean.css",
-        "styles/youtube-music/base.css",
-        "styles/youtube-music/minimal.css",
-        "styles/youtube-music/focus.css",
         "styles/reddit/base.css",
         "styles/reddit/minimal.css",
         "styles/reddit/compact.css",
@@ -51,7 +52,8 @@
         "styles/pinterest/dark.css",
         "styles/pinterest/promoted-content.css"
       ],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "exclude_matches": ["*://music.youtube.com/*", "*://*.music.youtube.com/*"]
     }
   ]
 }

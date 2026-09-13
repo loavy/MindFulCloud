@@ -45,14 +45,6 @@
       progressColor: "#4cafef",
       scrubberColor: "#4cafef",
     },
-    youtubeMusic: {
-      enabled: true,
-      mode: "minimal",
-      floatingSidebar: false,
-      showPlaylistSongs: true,
-      progressColor: "#4cafef",
-      scrubberColor: "#4cafef",
-    },
     reddit: {
       enabled: true,
       mode: "minimal",
@@ -69,6 +61,7 @@
   };
 
   const LEGACY_KEYS = [
+    "youtubeMusic",
     "ytHideRec",
     "ytHideComments",
     "ytHideShorts",
@@ -93,13 +86,6 @@
     "yt-page-watch",
     "yt-page-search",
     "yt-page-channel",
-    "mindful-youtube-music",
-    "ytm-minimal",
-    "ytm-focus",
-    "ytm-float-menu",
-    "ytm-hide-playlist-songs",
-    "ytm-immersive-player",
-    "ytm-compact-queue",
     "mindful-reddit",
     "rd-minimal",
     "rd-compact",
@@ -160,16 +146,12 @@
 
     settings.pausedSites = mergeObject(settings.pausedSites, data.pausedSites);
     settings.youtube = mergeObject(settings.youtube, data.youtube);
-    settings.youtubeMusic = mergeObject(settings.youtubeMusic, data.youtubeMusic);
     settings.reddit = mergeObject(settings.reddit, data.reddit);
     settings.twitter = mergeObject(settings.twitter, data.twitter);
     settings.pinterest = mergeObject(settings.pinterest, data.pinterest);
 
     if (!["minimal", "dark"].includes(settings.pinterest.mode)) {
       settings.pinterest.mode = "dark";
-    }
-    if (!["minimal", "focus"].includes(settings.youtubeMusic.mode)) {
-      settings.youtubeMusic.mode = "minimal";
     }
     settings.youtube.videosPerRow = Math.min(
       8,
@@ -240,8 +222,8 @@
   }
 
   function getCurrentSite(hostname = "") {
-    if (String(hostname).toLowerCase() === "music.youtube.com") {
-      return "youtubeMusic";
+    if (isDomain(hostname, "music.youtube.com")) {
+      return null;
     }
     if (isDomain(hostname, "youtube.com")) return "youtube";
     if (isDomain(hostname, "reddit.com")) return "reddit";

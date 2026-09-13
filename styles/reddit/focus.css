@@ -1,10 +1,14 @@
-html.mindful-reddit.rd-focus main {
-  max-width: 760px !important;
-  margin: 0 auto !important;
+/* A narrower reading measure for long posts and conversations. */
+html.mindful-reddit.rd-focus {
+  --mfc-rd-width: 720px;
 }
-
-html.mindful-reddit.rd-focus aside,
-html.mindful-reddit.rd-focus nav,
-html.mindful-reddit.rd-focus [data-testid="right-sidebar"] {
-  display: none !important;
+html.mindful-reddit.rd-focus :is(shreddit-post, div[data-testid="post-container"]) {
+  margin-bottom: 20px !important;
+  padding: 22px !important;
+  background: var(--mfc-rd-background) !important;
+}
+@media (max-width: 767px) {
+  html.mindful-reddit.rd-focus :is(shreddit-post, div[data-testid="post-container"]) {
+    padding: 14px !important;
+  }
 }

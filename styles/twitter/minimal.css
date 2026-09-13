@@ -1,5 +1,4 @@
-html.mindful-twitter.tw-minimal aside,
-html.mindful-twitter.tw-minimal [aria-label="Timeline: Trending now"],
-html.mindful-twitter.tw-minimal [aria-label="Who to follow"] {
-  display: none !important;
+/* A familiar timeline with the extra right-hand column removed. */
+html.mindful-twitter.tw-minimal {
+  --mfc-x-width: 660px;
 }

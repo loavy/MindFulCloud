@@ -4,13 +4,13 @@ const path = require("node:path");
 const test = require("node:test");
 
 const root = path.join(__dirname, "..");
-const expectedVersion = "6.0.0";
+const expectedVersion = "7.1.8";
 
 function readJson(file) {
   return JSON.parse(readFileSync(path.join(root, file), "utf8"));
 }
 
-test("release metadata consistently reports version 6.0.0", () => {
+test("release metadata consistently reports version 7.1.8", () => {
   assert.equal(readJson("package.json").version, expectedVersion);
   assert.equal(readJson("package-lock.json").version, expectedVersion);
   assert.equal(readJson("package-lock.json").packages[""].version, expectedVersion);
@@ -24,6 +24,22 @@ test("release metadata consistently reports version 6.0.0", () => {
   }
 
   const readme = readFileSync(path.join(root, "README.md"), "utf8");
-  assert.match(readme, /alt="Version 6\.0\.0"/u);
-  assert.match(readme, /badge\/version-6\.0\.0-/u);
+  assert.match(readme, /alt="Version 7\.1\.8"/u);
+  assert.match(readme, /badge\/version-7\.1\.8-/u);
+});
+
+test("browser packages exclude Music and reference only existing assets", () => {
+  const { existsSync } = require("node:fs");
+  for (const file of ["manifest.json", "manifest.chrome.json", "manifest.firefox.json"]) {
+    const manifest = readJson(file);
+    assert.ok(!manifest.host_permissions.includes("*://*.youtube.com/*"));
+    for (const script of manifest.content_scripts) {
+      assert.ok(script.exclude_matches.includes("*://music.youtube.com/*"));
+      assert.ok(!script.matches.includes("*://*.youtube.com/*"));
+      for (const asset of [...script.js, ...script.css]) {
+        assert.ok(existsSync(path.join(root, asset)), asset);
+        assert.ok(!asset.includes("youtube-music"));
+      }
+    }
+  }
 });

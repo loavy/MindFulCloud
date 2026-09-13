@@ -44,11 +44,6 @@ function applyYouTubeColors(settings = {}) {
   html.style.setProperty("--yt-videos-per-row", settings.videosPerRow || 4);
 }
 
-function applyYouTubeMusicColors(settings = {}) {
-  html.style.setProperty("--ytm-progress-color", settings.progressColor || "#4cafef");
-  html.style.setProperty("--ytm-scrubber-color", settings.scrubberColor || "#4cafef");
-}
-
 function addClassWhen(condition, className) {
   if (condition) html.classList.add(className);
 }
@@ -100,7 +95,7 @@ function syncYouTubePlaylistPlacement() {
     document.querySelector("ytd-watch-flexy[video-id]") ||
     document.querySelector("ytd-watch-flexy");
   observeYouTubePlaylistLayout(shouldStackPlaylist ? watchFlexy : null);
-  if (!watchFlexy) return false;
+  if (!watchFlexy) return html.classList.contains("yt-page-watch") ? false : true;
 
   const playlistRenderer = watchFlexy.querySelector(
     "ytd-playlist-panel-renderer, yt-playlist-panel-renderer",
@@ -138,6 +133,63 @@ function syncYouTubePlaylistPlacement() {
   return false;
 }
 
+function syncYouTubeHomeState() {
+  const existing = document.getElementById("mfc-home-state");
+  const showState =
+    html.classList.contains("mindful-youtube") &&
+    html.classList.contains("yt-page-home") &&
+    html.classList.contains("yt-hide-rec");
+  const home = document.querySelector('ytd-browse[page-subtype="home"]');
+  if (!showState || !home) {
+    existing?.remove();
+    return !showState;
+  }
+  if (existing?.parentElement === home) return true;
+  existing?.remove();
+  const section = document.createElement("section");
+  section.id = "mfc-home-state";
+  section.className = "mfc-home-state";
+  section.setAttribute("aria-label", "MindFulCloud quiet home");
+  const mark = document.createElement("span");
+  mark.className = "mfc-home-mark";
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 32 32");
+  icon.setAttribute("width", "32");
+  icon.setAttribute("height", "32");
+  const cloud = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  cloud.setAttribute("d", "M9 23h14a6 6 0 0 0 .5-12A8 8 0 0 0 8 13a5 5 0 0 0 1 10Z");
+  cloud.setAttribute("fill", "none");
+  cloud.setAttribute("stroke", "currentColor");
+  cloud.setAttribute("stroke-width", "1.5");
+  icon.append(cloud);
+  mark.append(icon);
+  mark.setAttribute("aria-hidden", "true");
+  const title = document.createElement("h2");
+  title.textContent = "A little room to focus.";
+  const copy = document.createElement("p");
+  copy.textContent =
+    "Your home feed is taking a break. Search for something you love, or catch up with your subscriptions.";
+  const actions = document.createElement("div");
+  actions.className = "mfc-home-actions";
+  const subscriptions = document.createElement("a");
+  subscriptions.href = "/feed/subscriptions";
+  subscriptions.textContent = "Open subscriptions";
+  const reveal = document.createElement("button");
+  reveal.type = "button";
+  reveal.textContent = "Show feed once";
+  reveal.addEventListener("click", () => {
+    temporaryReveals.add("recommendations");
+    applySettings(activeSettings);
+    document
+      .querySelector('ytd-masthead input[name="search_query"], ytd-searchbox input')
+      ?.focus();
+  });
+  actions.append(subscriptions, reveal);
+  section.append(mark, title, copy, actions);
+  home.append(section);
+  return true;
+}
+
 function scheduleYouTubePlaylistPlacement(attempts = 20) {
   if (settingsHelper.getCurrentSite(location.hostname) !== "youtube") return;
 
@@ -145,7 +197,9 @@ function scheduleYouTubePlaylistPlacement(attempts = 20) {
   let remaining = Math.max(1, attempts);
 
   const run = () => {
-    const settled = syncYouTubePlaylistPlacement();
+    const homeSettled = syncYouTubeHomeState();
+    const playlistSettled = syncYouTubePlaylistPlacement();
+    const settled = homeSettled && playlistSettled;
     remaining -= 1;
     playlistLayoutTimer = !settled && remaining > 0 ? setTimeout(run, 100) : null;
   };
@@ -162,7 +216,6 @@ function applySettings(settings = {}) {
   clearSiteClasses();
 
   if (!normalized.enabled || !site || paused) {
-    html.classList.remove("ytm-menu-open");
     scheduleYouTubePlaylistPlacement();
     return;
   }
@@ -203,23 +256,6 @@ function applySettings(settings = {}) {
     }
   }
 
-  if (site === "youtubeMusic" && normalized.youtubeMusic.enabled) {
-    html.classList.add("mindful-youtube-music");
-    addClassWhen(
-      ["minimal", "focus"].includes(normalized.youtubeMusic.mode),
-      "ytm-minimal",
-    );
-    addClassWhen(normalized.youtubeMusic.mode === "focus", "ytm-focus");
-    addClassWhen(normalized.youtubeMusic.floatingSidebar, "ytm-float-menu");
-    addClassWhen(!normalized.youtubeMusic.showPlaylistSongs, "ytm-hide-playlist-songs");
-    html.classList.add("ytm-immersive-player");
-    addClassWhen(normalized.youtubeMusic.mode === "focus", "ytm-compact-queue");
-    if (!normalized.youtubeMusic.floatingSidebar) {
-      html.classList.remove("ytm-menu-open");
-    }
-    applyYouTubeMusicColors(normalized.youtubeMusic);
-  }
-
   if (site === "reddit" && normalized.reddit.enabled) {
     html.classList.add("mindful-reddit");
     addClassWhen(normalized.reddit.mode === "minimal", "rd-minimal");
@@ -241,25 +277,6 @@ function applySettings(settings = {}) {
   }
 
   scheduleYouTubePlaylistPlacement();
-}
-
-function watchYouTubeMusicMenu() {
-  document.addEventListener("click", (event) => {
-    if (
-      location.hostname !== "music.youtube.com" ||
-      !html.classList.contains("ytm-float-menu")
-    ) {
-      return;
-    }
-
-    const guideButton = event
-      .composedPath()
-      .find((node) => node instanceof Element && node.id === "guide-button");
-
-    if (guideButton) {
-      html.classList.toggle("ytm-menu-open");
-    }
-  });
 }
 
 async function loadSettings() {
@@ -322,5 +339,4 @@ function watchYouTubeNavigation() {
 }
 
 init();
-watchYouTubeMusicMenu();
 watchYouTubeNavigation();

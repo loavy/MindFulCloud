@@ -40,7 +40,10 @@ test("compatibility mode keeps hiding rules without layout overrides", () => {
 });
 
 test("video columns use YouTube's native feed layout", () => {
-  assert.match(css, /--ytd-rich-grid-items-per-row:\s*var\(--yt-videos-per-row,\s*4\)/u);
+  assert.match(
+    css,
+    /--ytd-rich-grid-items-per-row:\s*min\(\s*var\(--yt-videos-per-row,\s*4\)/u,
+  );
   assert.doesNotMatch(
     css,
     /#contents\.ytd-rich-grid-renderer\s*\{[^}]*display:\s*grid/iu,
@@ -52,8 +55,11 @@ test("the hidden home-feed chip bar cannot reserve header space", () => {
   assert.match(css, /ytd-feed-filter-chip-bar-renderer\s*\{[^}]*display:\s*none/iu);
 });
 
-test("hidden navigation does not reserve page space", () => {
-  assert.match(css, /html\.mindful-youtube\s+#page-manager\s*\{[^}]*margin-left:\s*0/iu);
+test("floating navigation alone releases the native sidebar gutter", () => {
+  assert.match(
+    css,
+    /html\.mindful-youtube\.yt-float-menu\s+#page-manager\s*\{[^}]*margin-left:\s*0/iu,
+  );
   assert.doesNotMatch(css, /ytd-watch-flexy\s*\{[^}]*margin-top:\s*70px/iu);
 });
 

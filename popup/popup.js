@@ -14,6 +14,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     currentSiteHint: document.getElementById("currentSiteHint"),
     currentSiteName: document.getElementById("currentSiteName"),
     currentSitePanel: document.getElementById("currentSitePanel"),
+    masterStatus: document.getElementById("masterStatus"),
+    saveState: document.getElementById("saveState"),
+    presetBadge: document.getElementById("presetBadge"),
+    presetDescription: document.getElementById("presetDescription"),
     globalPreset: document.getElementById("globalPreset"),
     hidePromotedContent: document.getElementById("hidePromotedContent"),
     masterEnabled: document.getElementById("masterEnabled"),
@@ -44,13 +48,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     ytShowRecommendationsOnce: document.getElementById("ytShowRecommendationsOnce"),
     ytShowShortsOnce: document.getElementById("ytShowShortsOnce"),
     ytVideosPerRow: document.getElementById("ytVideosPerRow"),
-    ytmFloatingSidebar: document.getElementById("ytmFloatingSidebar"),
-    ytmMode: document.getElementById("ytmMode"),
-    ytmProgressColor: document.getElementById("ytmProgressColor"),
-    ytmProgressHex: document.getElementById("ytmProgressHex"),
-    ytmScrubberColor: document.getElementById("ytmScrubberColor"),
-    ytmScrubberHex: document.getElementById("ytmScrubberHex"),
-    ytmShowPlaylistSongs: document.getElementById("ytmShowPlaylistSongs"),
   };
 
   let currentHost = null;
@@ -131,13 +128,34 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  async function persistSettings(settings, message = "Settings saved") {
-    currentSettings = settingsHelper.normalizeSettings(settings);
-    await storage.set(currentSettings);
-    await storage.remove(settingsHelper.LEGACY_KEYS);
-    updateUI(currentSettings);
-    await sendSettingsToActiveTab(currentSettings);
-    showStatus(message);
+  let saveQueue = Promise.resolve();
+  let saveRevision = 0;
+
+  function persistSettings(settings, message = "Settings saved") {
+    const snapshot = settingsHelper.normalizeSettings(settings);
+    const revision = ++saveRevision;
+    updateUI(snapshot);
+    elements.saveState.textContent = "Saving?";
+    elements.saveState.dataset.state = "saving";
+    saveQueue = saveQueue.then(async () => {
+      try {
+        await storage.set(snapshot);
+        await storage.remove(settingsHelper.LEGACY_KEYS);
+        await sendSettingsToActiveTab(snapshot);
+        if (revision === saveRevision) {
+          elements.saveState.textContent = "All changes saved";
+          elements.saveState.dataset.state = "saved";
+          showStatus(message);
+        }
+      } catch {
+        if (revision === saveRevision) {
+          elements.saveState.textContent = "Changes not saved";
+          elements.saveState.dataset.state = "error";
+          showStatus("Couldn't save. Change a setting to try again.");
+        }
+      }
+    });
+    return saveQueue;
   }
 
   function setSiteCardExpanded(card, expanded) {
@@ -149,7 +167,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   function initializeSiteCards() {
     if (siteCardsInitialized) return;
 
-    const initiallyExpanded = currentSite || "youtube";
+    const initiallyExpanded = currentSite;
+    const activeCard = document.querySelector(`.site-card[data-site="${currentSite}"]`);
+    if (activeCard) activeCard.parentElement.prepend(activeCard);
     document.querySelectorAll(".site-card").forEach((card) => {
       setSiteCardExpanded(card, card.dataset.site === initiallyExpanded);
     });
@@ -321,12 +341,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         card.classList.toggle("active", card.dataset.site === currentSite),
       );
 
+    document.body.classList.toggle("has-current-site", !!currentSite);
+    elements.masterStatus.textContent = currentSettings.enabled ? "Enabled" : "Off";
+    const paused =
+      !currentSettings.enabled ||
+      !!currentSettings.pausedSites?.[currentHost] ||
+      (currentSite && !currentSettings[currentSite].enabled);
+    elements.currentSitePanel.classList.toggle("paused", !!paused);
     if (!currentSite) {
       elements.currentSitePanel.classList.add("unsupported");
-      elements.currentSiteName.textContent = "Unsupported page";
+      elements.currentSiteName.textContent = "A quieter web is one tab away";
       elements.currentSiteHint.textContent =
-        "Open YouTube, YouTube Music, Reddit, Twitter/X, or Pinterest to use site controls.";
-      elements.siteLabel.textContent = "No supported site";
+        "Choose a platform below, or open a supported site.";
+      elements.siteLabel.textContent = currentSettings.enabled
+        ? "Ready when you are"
+        : "Extension is off";
       elements.sitePaused.checked = false;
       elements.sitePaused.disabled = true;
       initializeSiteCards();
@@ -336,17 +365,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     elements.currentSitePanel.classList.remove("unsupported");
     elements.currentSiteName.textContent = currentHost;
-    elements.currentSiteHint.textContent =
-      "Pause only this site without changing defaults.";
+    elements.currentSiteHint.textContent = paused
+      ? "Your settings are kept for when you resume."
+      : "Your preferences are active on this site.";
     const siteNames = {
       pinterest: "Pinterest",
       reddit: "Reddit",
       twitter: "Twitter / X",
       youtube: "YouTube",
-      youtubeMusic: "YouTube Music",
     };
-    elements.siteLabel.textContent = `${siteNames[currentSite]} active`;
-    elements.sitePaused.disabled = false;
+    elements.siteLabel.textContent = !currentSettings.enabled
+      ? "Extension is off"
+      : `${siteNames[currentSite]} ${paused ? "paused" : "active"}`;
+    elements.sitePaused.disabled = !currentSettings.enabled;
     elements.sitePaused.checked = !!currentSettings.pausedSites?.[currentHost];
     initializeSiteCards();
     updateShowOnceControls();
@@ -372,11 +403,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadYouTubePage(selectedYouTubePage || currentYouTubePage || "home");
   }
 
-  function applyYouTubeMusicMode(mode) {
-    elements.ytmMode.value = mode;
-    elements.ytmShowPlaylistSongs.checked = mode !== "focus";
-  }
-
   function applyPreset(name) {
     elements.globalPreset.value = name;
 
@@ -385,8 +411,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       elements.rdMode.value = "minimal";
       elements.twMode.value = "zen";
       elements.ptMode.value = "minimal";
-      applyYouTubeMusicMode("minimal");
-      elements.ytmFloatingSidebar.checked = false;
     }
 
     if (name === "focus") {
@@ -394,8 +418,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       elements.rdMode.value = "compact";
       elements.twMode.value = "focus";
       elements.ptMode.value = "dark";
-      applyYouTubeMusicMode("focus");
-      elements.ytmFloatingSidebar.checked = false;
     }
 
     if (name === "deep-focus") {
@@ -403,8 +425,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       elements.rdMode.value = "focus";
       elements.twMode.value = "zen";
       elements.ptMode.value = "dark";
-      applyYouTubeMusicMode("focus");
-      elements.ytmFloatingSidebar.checked = true;
     }
   }
 
@@ -433,14 +453,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         videosPerRow: Number(elements.ytVideosPerRow.value),
         progressColor: elements.ytProgressHex.value,
         scrubberColor: elements.ytScrubberHex.value,
-      },
-      youtubeMusic: {
-        enabled: true,
-        mode: elements.ytmMode.value,
-        floatingSidebar: elements.ytmFloatingSidebar.checked,
-        showPlaylistSongs: elements.ytmShowPlaylistSongs.checked,
-        progressColor: elements.ytmProgressHex.value,
-        scrubberColor: elements.ytmScrubberHex.value,
       },
       reddit: {
         enabled: true,
@@ -479,10 +491,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     );
     elements.ytHamburger.checked = visibleSettings.youtube.floatingSidebar;
     elements.ytVideosPerRow.value = visibleSettings.youtube.videosPerRow;
-    elements.ytmMode.value = visibleSettings.youtubeMusic.mode;
-    elements.ytmFloatingSidebar.checked = visibleSettings.youtubeMusic.floatingSidebar;
-    elements.ytmShowPlaylistSongs.checked =
-      visibleSettings.youtubeMusic.showPlaylistSongs;
     elements.rdMode.value = visibleSettings.reddit.mode;
     elements.twMode.value = visibleSettings.twitter.mode;
     elements.ptMode.value = visibleSettings.pinterest.mode;
@@ -496,17 +504,52 @@ document.addEventListener("DOMContentLoaded", async () => {
       elements.ytScrubberHex,
       visibleSettings.youtube.scrubberColor,
     );
-    syncColorPair(
-      elements.ytmProgressColor,
-      elements.ytmProgressHex,
-      visibleSettings.youtubeMusic.progressColor,
-    );
-    syncColorPair(
-      elements.ytmScrubberColor,
-      elements.ytmScrubberHex,
-      visibleSettings.youtubeMusic.scrubberColor,
-    );
 
+    const presetNames = {
+      custom: "Custom",
+      calm: "Calm",
+      focus: "Focus",
+      "deep-focus": "Deep focus",
+    };
+    const descriptions = {
+      custom: "Your own balance, fine-tuned below.",
+      calm: "Keep your home feed. Clear away Shorts and video suggestions.",
+      focus: "Hide YouTube feeds and comments. Simplify your other platforms.",
+      "deep-focus":
+        "Focus settings, with a floating YouTube sidebar and quieter social feeds.",
+    };
+    elements.presetBadge.textContent = presetNames[visibleSettings.preset];
+    elements.presetDescription.textContent = descriptions[visibleSettings.preset];
+    document.querySelectorAll("[data-preset]").forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.preset === visibleSettings.preset),
+      );
+    });
+    const modeDescriptions = {
+      reddit: {
+        custom: "Keep Reddit's native layout with your general preferences.",
+        minimal:
+          "A spacious, centered feed with softer post cards and fewer sidebar distractions.",
+        compact: "Less space between posts, with the sidebar tucked away.",
+        focus:
+          "A comfortable reading column with quieter cards and the right sidebar hidden.",
+      },
+      twitter: {
+        custom: "Keep the original timeline with your general preferences.",
+        minimal: "A centered timeline with trends and follow suggestions tucked away.",
+        focus: "A wider reading column, softer post separators, and room to breathe.",
+        zen: "A narrower reading column with a quiet feed and navigation still within reach.",
+      },
+      pinterest: {
+        minimal: "A light canvas, rounded pins, and fewer suggestions.",
+        dark: "A softer dark canvas for browsing your inspiration.",
+      },
+    };
+    document.querySelectorAll("[data-mode-description]").forEach((element) => {
+      const site = element.dataset.modeDescription;
+      element.textContent = modeDescriptions[site][visibleSettings[site].mode];
+    });
     updateYouTubeLayoutControls();
     updateCurrentSiteUi();
   }
@@ -522,6 +565,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function wireEvents() {
+    document.querySelectorAll("[data-preset]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        applyPreset(button.dataset.preset);
+        await saveFromUi("Preset applied across your platforms");
+      });
+    });
     document.querySelectorAll(".site-card-toggle").forEach((toggle) => {
       toggle.addEventListener("click", () => {
         const card = toggle.closest(".site-card");
@@ -539,12 +588,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         setCustomPreset();
         await saveFromUi();
       });
-    });
-
-    elements.ytmMode.addEventListener("change", async () => {
-      applyYouTubeMusicMode(elements.ytmMode.value);
-      setCustomPreset();
-      await saveFromUi();
     });
 
     elements.ytMode.addEventListener("change", async () => {
@@ -574,7 +617,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (input !== elements.masterEnabled && input !== elements.hidePromotedContent) {
           elements.ytMode.value = "custom";
         }
-        setCustomPreset();
+        if (input !== elements.masterEnabled && input !== elements.hidePromotedContent)
+          setCustomPreset();
         await saveFromUi();
       });
     });
@@ -592,13 +636,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       showYouTubeFeatureOnce("shorts"),
     );
 
-    [elements.ytmFloatingSidebar, elements.ytmShowPlaylistSongs].forEach((input) => {
-      input.addEventListener("change", async () => {
-        setCustomPreset();
-        await saveFromUi();
-      });
-    });
-
     elements.sitePaused.addEventListener("change", async () => {
       if (!currentHost) return;
       currentSettings.pausedSites = { ...(currentSettings.pausedSites || {}) };
@@ -613,10 +650,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     [
       [elements.ytProgressColor, elements.ytProgressHex],
       [elements.ytScrubberColor, elements.ytScrubberHex],
-      [elements.ytmProgressColor, elements.ytmProgressHex],
-      [elements.ytmScrubberColor, elements.ytmScrubberHex],
     ].forEach(([colorInput, hexInput]) => {
-      colorInput.addEventListener("input", async () => {
+      colorInput.addEventListener("input", () => {
+        hexInput.value = colorInput.value;
+      });
+      colorInput.addEventListener("change", async () => {
         hexInput.value = colorInput.value;
         setCustomPreset();
         await saveFromUi();
@@ -650,7 +688,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     currentSite === "youtube"
       ? settingsHelper.getYouTubePageType(currentUrl || "/")
       : null;
-  wireEvents();
-  await loadSettings();
-  await loadTemporaryRevealState();
+  try {
+    await loadSettings();
+    wireEvents();
+    await loadTemporaryRevealState();
+  } catch {
+    document.querySelectorAll("input, select, button").forEach((control) => {
+      control.disabled = true;
+    });
+    elements.masterStatus.textContent = "Unavailable";
+    elements.saveState.textContent = "Couldn't load settings";
+    elements.saveState.dataset.state = "error";
+    showStatus("Couldn't load settings. Reopen the extension to try again.");
+  }
 });

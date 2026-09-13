@@ -33,7 +33,7 @@ test("every platform card has an accessible collapse control", () => {
     ...popupHtml.matchAll(/class="site-card-toggle"[\s\S]*?aria-expanded="true"/gu),
   ];
 
-  assert.equal(cards.length, 5);
+  assert.equal(cards.length, 4);
   assert.equal(toggles.length, cards.length);
 });
 

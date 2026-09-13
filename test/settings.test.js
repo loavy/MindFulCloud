@@ -7,7 +7,7 @@ const settings = globalThis.MindFulCloudSettings;
 
 test("supported-site detection only accepts real domain boundaries", () => {
   assert.equal(settings.getCurrentSite("www.youtube.com"), "youtube");
-  assert.equal(settings.getCurrentSite("music.youtube.com"), "youtubeMusic");
+  assert.equal(settings.getCurrentSite("music.youtube.com"), null);
   assert.equal(settings.getCurrentSite("old.reddit.com"), "reddit");
   assert.equal(settings.getCurrentSite("x.com"), "twitter");
   assert.equal(settings.getCurrentSite("www.pinterest.com."), "pinterest");
@@ -126,4 +126,21 @@ test("invalid YouTube playlist values fall back to visible", () => {
   });
 
   assert.equal(normalized.youtube.pages.watch.hidePlaylists, false);
+});
+
+test("YouTube Music is excluded and its retired settings are not retained", () => {
+  for (const host of [
+    "music.youtube.com",
+    "MUSIC.YOUTUBE.COM.",
+    "www.music.youtube.com",
+  ]) {
+    assert.equal(settings.getCurrentSite(host), null);
+  }
+  const normalized = settings.normalizeSettings({
+    youtubeMusic: { mode: "focus" },
+    youtube: { videosPerRow: 6 },
+  });
+  assert.equal(normalized.youtubeMusic, undefined);
+  assert.equal(normalized.youtube.videosPerRow, 6);
+  assert.ok(settings.LEGACY_KEYS.includes("youtubeMusic"));
 });

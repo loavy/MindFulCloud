@@ -3,11 +3,11 @@
 > A calmer cloud for loud websites.
 
 MindFulCloud is a lightweight, privacy-friendly browser extension that makes
-YouTube, YouTube Music, Reddit, Twitter/X, and Pinterest feel quieter and easier
+YouTube, Reddit, Twitter/X, and Pinterest feel quieter and easier
 to use. It removes visual pressure without blocking the sites themselves.
 
 <p>
-  <img alt="Version 6.0.0" src="https://img.shields.io/badge/version-6.0.0-6C63FF?style=for-the-badge">
+  <img alt="Version 7.1.8" src="https://img.shields.io/badge/version-7.1.8-6C63FF?style=for-the-badge">
   <img alt="Chrome ready" src="https://img.shields.io/badge/Chrome-ready-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white">
   <img alt="Firefox ready" src="https://img.shields.io/badge/Firefox-ready-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-34A853?style=for-the-badge">
@@ -65,28 +65,37 @@ Additional controls include:
 
 ## Supported Platforms
 
-| Platform      | Modes and controls                                                                                                            |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| YouTube       | Calm, Focus, Deep Focus, independent recommendation/playlist rules, Show once, Compatibility Mode, layout and player controls |
-| YouTube Music | Minimal, Focus, playlist-song visibility, floating sidebar, immersive player, and player colors                               |
-| Reddit        | Minimal, Compact, and Focus                                                                                                   |
-| Twitter/X     | Minimal, Focus, and Zen                                                                                                       |
-| Pinterest     | Minimal and Dark                                                                                                              |
+| Platform  | Modes and controls                                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| YouTube   | Calm, Focus, Deep Focus, independent recommendation/playlist rules, Show once, Compatibility Mode, layout and player controls |
+| Reddit    | Minimal, Compact, and Focus                                                                                                   |
+| Twitter/X | Minimal, Focus, and Zen                                                                                                       |
+| Pinterest | Minimal and Dark                                                                                                              |
 
-The popup keeps platform controls in collapsible cards and automatically opens
-the card for the current site.
+The popup uses a sage-and-cream palette with an automatic dark appearance,
+one-click preset cards, and keyboard-accessible platform controls. It moves the
+current platform to the top and opens its controls, while layout and player
+customization stay in an expandable section. Status indicators distinguish
+active, paused, and disabled states, and report when changes cannot be saved.
+
+YouTube Music is no longer supported or injected into. Its old preferences are
+removed the next time you save settings; other platform preferences are retained.
+
+Reddit uses centered reading columns and distinct spacious, compact, and focus
+layouts. X uses centered timelines with adjustable width through its modes. Both
+keep essential navigation and respect the site?s existing colors.
 
 ## Presets
 
 Presets configure all supported platforms together. Changing an individual
 setting switches the preset to **Custom**.
 
-| Preset     | YouTube                                                                | YouTube Music                 | Reddit        | Twitter/X     | Pinterest     |
-| ---------- | ---------------------------------------------------------------------- | ----------------------------- | ------------- | ------------- | ------------- |
-| Calm       | Keep Home and playlists visible; hide Watch recommendations and Shorts | Minimal                       | Minimal       | Zen           | Minimal       |
-| Focus      | Hide Home, Watch recommendations, comments, and Shorts; keep playlists | Focus                         | Compact       | Focus         | Dark          |
-| Deep Focus | Focus rules plus a floating sidebar                                    | Focus plus a floating sidebar | Focus         | Zen           | Dark          |
-| Custom     | Your settings                                                          | Your settings                 | Your settings | Your settings | Your settings |
+| Preset     | YouTube                                                                | Reddit        | Twitter/X     | Pinterest     |
+| ---------- | ---------------------------------------------------------------------- | ------------- | ------------- | ------------- |
+| Calm       | Keep Home and playlists visible; hide Watch recommendations and Shorts | Minimal       | Zen           | Minimal       |
+| Focus      | Hide Home, Watch recommendations, comments, and Shorts; keep playlists | Compact       | Focus         | Dark          |
+| Deep Focus | Focus rules plus a floating sidebar                                    | Focus         | Zen           | Dark          |
+| Custom     | Your settings                                                          | Your settings | Your settings | Your settings |
 
 The global **Hide promoted/ad content** option applies to supported site
 themes where a stable promoted-content selector is available.
@@ -210,8 +219,7 @@ MindFulCloud/
 |   |-- pinterest/
 |   |-- reddit/
 |   |-- twitter/
-|   |-- youtube/
-|   `-- youtube-music/
+|   `-- youtube/
 |-- test/                   Node test suite
 |-- content.js              Site detection and class application
 |-- manifest.json           Local default manifest
@@ -267,3 +275,14 @@ html.mindful-pinterest.pt-dark
 No license file is currently included. Add one before reusing, redistributing,
 or publishing derivative work outside the project owner's intended release
 channels.
+
+### Popup browser checks
+
+Run `npm run test:popup` to check the popup in a locally installed Chromium
+browser (Edge or Chrome on Windows; set `BROWSER_PATH` for another location).
+The checks use mocked extension APIs and verify presets, page rules, pause
+behavior, temporary reveals, saving failures, keyboard interaction, and narrow
+layouts. The same command checks representative YouTube, X, and Reddit DOM
+fixtures, including player sizing, playlist restoration, and disabling styles.
+Light and dark screenshots are written to `dist/popup-check/`. These
+checks do not verify selectors against live platform pages.

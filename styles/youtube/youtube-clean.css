@@ -1,30 +1,22 @@
-/* =======================
-VARIABLES
-======================= */
-
+/* MindFulCloud: native YouTube geometry, with quieter surfaces and spacing. */
 html.mindful-youtube {
   --yt-progress-color: #4cafef;
   --yt-scrubber-color: #4cafef;
-  --mf-gap: 6px;
-  --mf-radius: 12px;
-  --mf-header-height: 52px;
-  --mf-accent: #d4a373;
+  --mf-gap: 8px;
+  --mf-radius: 14px;
+  --mf-header-height: 56px;
+  --mf-grid-columns: 8;
+  --mf-accent: #668658;
 }
-
 html.mindful-youtube,
 html.mindful-youtube ytd-app {
   --mf-base-fallback: #fff;
   --mf-text-fallback: #0f0f0f;
   --mf-muted-fallback: #606060;
-  --mf-chip-fallback: rgba(0, 0, 0, 0.06);
-  --mf-chip-hover-fallback: rgba(0, 0, 0, 0.12);
   --mf-base: var(
     --yt-sys-color-baseline--base-background,
     var(--yt-spec-base-background, var(--mf-base-fallback))
   );
-
-  --mf-surface: color-mix(in srgb, var(--mf-base) 88%, transparent);
-  --mf-surface-strong: var(--mf-base);
   --mf-text: var(
     --yt-sys-color-baseline--text-primary,
     var(--yt-spec-text-primary, var(--mf-text-fallback))
@@ -33,246 +25,245 @@ html.mindful-youtube ytd-app {
     --yt-sys-color-baseline--text-secondary,
     var(--yt-spec-text-secondary, var(--mf-muted-fallback))
   );
+  --mf-surface: color-mix(in srgb, var(--mf-base) 96%, var(--mf-text) 4%);
   --mf-border: color-mix(in srgb, var(--mf-text) 12%, transparent);
-  --mf-chip: var(
-    --yt-sys-color-baseline--additive-background,
-    var(--yt-spec-badge-chip-background, var(--mf-chip-fallback))
-  );
-  --mf-chip-hover: var(
-    --yt-sys-color-baseline--button-chip-background-hover,
-    var(--yt-spec-button-chip-background-hover, var(--mf-chip-hover-fallback))
-  );
+  --mf-chip: color-mix(in srgb, var(--mf-text) 6%, var(--mf-base));
+  --mf-chip-hover: color-mix(in srgb, var(--mf-text) 10%, var(--mf-base));
 }
-
 html.mindful-youtube[dark],
 html.mindful-youtube[dark] ytd-app,
 html.mindful-youtube ytd-app[dark] {
   --mf-base-fallback: #0f0f0f;
   --mf-text-fallback: #f1f1f1;
   --mf-muted-fallback: #aaa;
-  --mf-chip-fallback: rgba(255, 255, 255, 0.1);
-  --mf-chip-hover-fallback: rgba(255, 255, 255, 0.2);
+  --mf-accent: #aac695;
 }
 
-/* =======================
-GLOBAL RESET
-======================= */
-
-html.mindful-youtube,
-html.mindful-youtube body,
+/* Reserve the same space that the inset masthead occupies. */
 html.mindful-youtube ytd-app {
-  border-radius: 0 !important;
+  --ytd-masthead-height: 72px;
 }
-
-html.mindful-youtube {
-  color: var(--mf-text) !important;
-}
-
-html.mindful-youtube body {
-  overflow-x: hidden;
-}
-
-/* =======================
-WATCH PAGE
-======================= */
-
-html.mindful-youtube .ytSpecButtonViewModelHost.you-chat-entrypoint-button {
-  display: none !important;
-}
-
-html.mindful-youtube ytd-watch-flexy[flexy] #primary {
-  max-width: 1000px;
-  margin: 0 auto;
-}
-
-/* =======================
-LAYOUT CLEANUP
-======================= */
-
-html.mindful-youtube ytd-popup-container tp-yt-paper-dialog,
-html.mindful-youtube ytd-notification-renderer,
-html.mindful-youtube ytd-multi-page-menu-renderer,
-html.mindful-youtube tp-yt-paper-listbox {
-  background: var(--mf-surface) !important;
-  backdrop-filter: blur(12px) !important;
-  border: 1px solid var(--mf-border) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-
-/* =======================
-SIDEBAR (FINAL CLEAN VERSION)
-======================= */
-
-html.mindful-youtube #page-manager {
-  margin-left: 0 !important;
-}
-
-html.mindful-youtube:not(.yt-float-menu) tp-yt-app-drawer #contentContainer {
-  max-height: none !important;
-}
-
-html.mindful-youtube:not(.yt-float-menu) tp-yt-app-drawer {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transform: translateX(-100%) !important;
-}
-
-html.mindful-youtube #guide-content #footer,
-html.mindful-youtube #scrim.visible.tp-yt-app-drawer,
-html.mindful-youtube #guide-content #header {
-  display: none !important;
-  opacity: 0 !important;
-}
-
-html.mindful-youtube #guide-button,
-html.mindful-youtube .ytd-mini-guide-renderer {
-  display: none !important;
-}
-
-html.mindful-youtube.yt-float-menu #guide-button {
-  display: block !important;
-}
-
-/* =======================
-DRAWER (POSITION + ANIMATION)
-======================= */
-html.mindful-youtube.yt-float-menu tp-yt-app-drawer {
-  position: fixed !important;
-  display: block !important;
-  top: calc(var(--mf-gap) + var(--mf-header-height) + var(--mf-gap) + 15px) !important;
-  left: var(--mf-gap) !important;
-  width: 240px !important;
-  height: auto !important;
-  z-index: 10000 !important;
-  background: transparent !important;
-  transform: scale(0.96);
-  opacity: 0;
-  transform-origin: top left;
-  pointer-events: none;
-  transition:
-    transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.15s ease;
-}
-
-/* OPEN STATE */
-html.mindful-youtube.yt-float-menu tp-yt-app-drawer[opened] {
-  transform: scale(1);
-  opacity: 1;
-  pointer-events: auto;
-}
-
-html.mindful-youtube.yt-float-menu tp-yt-app-drawer #contentContainer {
-  width: 100% !important;
-  max-height: calc(100vh - 100px) !important;
-  background: var(--mf-surface) !important;
-  backdrop-filter: blur(12px) !important;
-  border: 1px solid var(--mf-border) !important;
-  border-radius: var(--mf-radius) !important;
-  padding: 8px 0 0 10px !important;
-  box-shadow: none !important;
-}
-
-html.mindful-youtube.yt-float-menu #guide-content,
-html.mindful-youtube.yt-float-menu ytd-guide-renderer {
-  background: transparent !important;
-}
-
-/* sections spacing */
-html.mindful-youtube.yt-float-menu ytd-guide-section-renderer {
-  margin: 6px 0 !important;
-  padding: 0 6px !important;
-}
-
-/* items */
-html.mindful-youtube.yt-float-menu ytd-guide-entry-renderer {
-  border-radius: 6px !important;
-  margin: 2px 6px !important;
-}
-
-html.mindful-youtube.yt-float-menu ytd-guide-entry-renderer:hover {
-  background: var(--mf-chip-hover) !important;
-}
-
-/* section titles */
-html.mindful-youtube.yt-float-menu #header.ytd-guide-section-renderer {
-  font-size: 12px !important;
-  color: var(--mf-muted) !important;
-  padding: 6px 12px !important;
-}
-
-/* =======================
-HEADER (FLOATING BAR)
-======================= */
-
-html.mindful-youtube #masthead-container,
 html.mindful-youtube #masthead-container #container,
 html.mindful-youtube #masthead-container #background,
 html.mindful-youtube ytd-masthead {
   background: transparent !important;
   box-shadow: none !important;
 }
-
 html.mindful-youtube #masthead-container #background {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-
 html.mindful-youtube #frosted-glass {
   display: none !important;
   height: 0 !important;
-  -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-
 html.mindful-youtube #masthead-container {
-  position: fixed !important;
   top: var(--mf-gap) !important;
   left: var(--mf-gap) !important;
-  width: calc(100% - (var(--mf-gap) * 2)) !important;
-  min-height: 48px !important;
+  right: var(--mf-gap) !important;
+  width: auto !important;
+  height: var(--mf-header-height) !important;
+  min-height: var(--mf-header-height) !important;
   background: var(--mf-surface) !important;
-  backdrop-filter: blur(12px) !important;
   border: 1px solid var(--mf-border) !important;
   border-radius: var(--mf-radius) !important;
-  z-index: 10000 !important;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.035) !important;
+}
+html.mindful-youtube ytd-masthead {
+  height: 100% !important;
+}
+html.mindful-youtube ytd-masthead #center {
+  min-width: 0;
+}
+html.mindful-youtube ytd-searchbox {
+  max-width: 640px;
 }
 
-html.mindful-youtube #center {
-  display: flex !important;
-  justify-content: center !important;
+/* Keep YouTube's navigation available. Floating mode alone releases its gutter. */
+html.mindful-youtube.yt-float-menu #page-manager {
+  margin-left: 0 !important;
+}
+html.mindful-youtube.yt-float-menu ytd-mini-guide-renderer {
+  display: none !important;
+}
+html.mindful-youtube #guide-content #footer {
+  display: none !important;
+}
+html.mindful-youtube ytd-guide-entry-renderer {
+  border-radius: 10px !important;
+}
+html.mindful-youtube.yt-float-menu tp-yt-app-drawer {
+  top: calc(var(--mf-header-height) + var(--mf-gap) * 2) !important;
+  left: var(--mf-gap) !important;
+  bottom: var(--mf-gap) !important;
+  width: min(240px, calc(100vw - 16px)) !important;
+  height: auto !important;
+}
+html.mindful-youtube.yt-float-menu tp-yt-app-drawer #contentContainer {
+  width: 100% !important;
+  max-height: calc(100dvh - 80px) !important;
+  background: var(--mf-base) !important;
+  border: 1px solid var(--mf-border) !important;
+  border-radius: var(--mf-radius) !important;
+  overflow-y: auto !important;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12) !important;
+}
+html.mindful-youtube.yt-float-menu #guide-content,
+html.mindful-youtube.yt-float-menu ytd-guide-renderer {
+  background: transparent !important;
 }
 
-/* =======================
-GRID
-====================== */
-
+/* Use native grid sizing so lazy loading, shelves and card menus keep working. */
 html.mindful-youtube ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
-  --ytd-rich-grid-items-per-row: var(--yt-videos-per-row, 4) !important;
-
-  max-width: 100% !important;
+  --ytd-rich-grid-items-per-row: min(
+    var(--yt-videos-per-row, 4),
+    var(--mf-grid-columns)
+  ) !important;
+  --ytd-rich-grid-item-margin: 12px;
+  max-width: 2200px !important;
   margin: 0 auto !important;
-  padding: 16px 24px !important;
+  padding: 20px clamp(12px, 2vw, 32px) !important;
+  box-sizing: border-box;
 }
-
 html.mindful-youtube ytd-browse[page-subtype="home"] #header.ytd-rich-grid-renderer,
 html.mindful-youtube ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer {
   display: none !important;
   min-height: 0 !important;
   height: 0 !important;
 }
-
-/* arrows / chip overflow cleanup */
-html.mindful-youtube .yt-chip-cloud-renderer-next,
-html.mindful-youtube .yt-chip-cloud-renderer-prev {
-  display: none !important;
+html.mindful-youtube ytd-rich-item-renderer {
+  margin-bottom: 26px !important;
+}
+html.mindful-youtube
+  :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer)
+  ytd-thumbnail
+  a#thumbnail,
+html.mindful-youtube yt-thumbnail-view-model .ytThumbnailViewModelImage {
+  border-radius: var(--mf-radius) !important;
+  overflow: hidden;
+}
+html.mindful-youtube :is(ytd-rich-item-renderer, ytd-video-renderer) #video-title,
+html.mindful-youtube .yt-lockup-metadata-view-model__title {
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+  letter-spacing: -0.015em;
+}
+html.mindful-youtube ytd-rich-grid-media #details {
+  padding-top: 3px;
+}
+html.mindful-youtube :is(ytd-rich-item-renderer, ytd-video-renderer) #metadata-line {
+  line-height: 1.55 !important;
+  color: var(--mf-muted) !important;
 }
 
-/* =======================
-SHORTS REMOVAL
-======================= */
+/* Watch sizing stays within YouTube's player layout; theater/fullscreen stay native. */
+html.mindful-youtube ytd-watch-flexy:not([theater]):not([fullscreen]) #primary {
+  min-width: 0 !important;
+  max-width: 1120px;
+}
+html.mindful-youtube.yt-page-watch.yt-hide-rec
+  ytd-watch-flexy:not([theater]):not([fullscreen])
+  #columns {
+  max-width: 1200px !important;
+  margin-inline: auto !important;
+}
+html.mindful-youtube.yt-page-watch.yt-hide-rec
+  ytd-watch-flexy:not([theater]):not([fullscreen])
+  #primary {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: none;
+  margin-inline: auto;
+}
+html.mindful-youtube
+  ytd-watch-flexy:not([theater]):not([fullscreen])
+  #player-container-outer {
+  border-radius: var(--mf-radius);
+  overflow: hidden;
+}
+html.mindful-youtube ytd-watch-metadata {
+  margin-top: 18px;
+}
+html.mindful-youtube ytd-watch-metadata h1 {
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+  letter-spacing: -0.02em;
+}
+html.mindful-youtube ytd-watch-metadata #description {
+  background: var(--mf-chip) !important;
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius) !important;
+  line-height: 1.6;
+}
+html.mindful-youtube ytd-comments#comments {
+  margin-top: 28px !important;
+}
+html.mindful-youtube ytd-comment-thread-renderer {
+  margin-bottom: 24px !important;
+}
+html.mindful-youtube :is(ytd-comment-renderer, ytd-comment-view-model) #content-text {
+  line-height: 1.65 !important;
+}
+html.mindful-youtube [data-mindful-playlist-stacked] {
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius);
+  overflow: hidden;
+}
 
+html.mindful-youtube
+  ytd-watch-flexy:not([theater]):not([fullscreen])
+  #movie_player:not(.ytp-fullscreen),
+html.mindful-youtube
+  ytd-watch-flexy:not([theater]):not([fullscreen])
+  #movie_player:not(.ytp-fullscreen)
+  .html5-video-container {
+  width: 100% !important;
+  height: 100% !important;
+}
+html.mindful-youtube
+  ytd-watch-flexy:not([theater]):not([fullscreen])
+  #movie_player:not(.ytp-fullscreen)
+  video.html5-main-video {
+  width: 100% !important;
+  height: 100% !important;
+  left: 0 !important;
+  top: 0 !important;
+  object-fit: contain !important;
+}
+
+/* Search results and chips keep their native actions and selected-state contrast. */
+html.mindful-youtube ytd-search #contents.ytd-section-list-renderer {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+html.mindful-youtube ytd-video-renderer {
+  margin-bottom: 24px !important;
+}
+html.mindful-youtube ytd-chip-cloud-chip-renderer:not([selected]) {
+  background: var(--mf-chip) !important;
+  border-radius: 9px !important;
+}
+html.mindful-youtube ytd-chip-cloud-chip-renderer:not([selected]):hover {
+  background: var(--mf-chip-hover) !important;
+}
+html.mindful-youtube :is(ytd-rich-item-renderer, ytd-video-renderer) a:focus-visible {
+  outline: 2px solid var(--mf-accent);
+  outline-offset: 3px;
+}
+
+/* Player controls retain YouTube's mouse, touch and keyboard visibility logic. */
+html.mindful-youtube .ytp-play-progress {
+  background: var(--yt-progress-color) !important;
+}
+html.mindful-youtube .ytp-scrubber-button {
+  background: var(--yt-scrubber-color) !important;
+}
+
+/* Page-specific hiding also works in compatibility mode. */
 /* URL selectors are stable across YouTube's translated labels. */
+html.yt-hide-shorts ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html.yt-hide-shorts ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
 html.yt-hide-shorts ytd-guide-entry-renderer:has(a[href^="/shorts"]),
 html.yt-hide-shorts ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]),
 html.yt-hide-shorts ytd-tab-renderer:has(a[href*="/shorts"]),
@@ -304,120 +295,8 @@ html.yt-hide-shorts yt-lockup-view-model:has(a[href*="/shorts/"]) {
   display: none !important;
 }
 
-/* =======================
-CONTENT CLEANUP
-================== */
-
 html:is(.mindful-youtube, .mindful-youtube-safe).hide-promoted-content
-  ytd-merch-shelf-renderer {
-  display: none !important;
-}
-
-/* =======================
-THUMBNAILS
-======================= */
-
-html.mindful-youtube .ytd-thumbnail,
-html.mindful-youtube #thumbnail {
-  overflow: hidden !important;
-}
-
-/* =======================
-SEARCH
-======================= */
-
-html.mindful-youtube .ytd-searchbox {
-  max-width: 600px !important;
-  width: 100% !important;
-}
-
-/* =======================
-CHIPS
-======================= */
-
-html.mindful-youtube .yt-chip-cloud-chip-renderer {
-  background: var(--mf-chip) !important;
-  color: var(--mf-muted) !important;
-  border-radius: 6px !important;
-  margin-right: 8px !important;
-  transition: 0.2s !important;
-}
-
-html.mindful-youtube .yt-chip-cloud-chip-renderer:hover {
-  background: var(--mf-chip-hover) !important;
-  color: var(--mf-text) !important;
-}
-
-html.mindful-youtube .yt-chip-cloud-chip-renderer[aria-selected="true"] {
-  background: var(--mf-accent) !important;
-  color: #000 !important;
-}
-
-/* =======================
-TYPOGRAPHY
-======================= */
-
-html.mindful-youtube .yt-formatted-string,
-html.mindful-youtube h1,
-html.mindful-youtube h2,
-html.mindful-youtube h3 {
-  font-weight: 400 !important;
-  color: var(--mf-text) !important;
-}
-
-html.mindful-youtube a:hover .yt-formatted-string {
-  color: var(--mf-accent) !important;
-}
-
-/* =======================
-PLAYER
-======================= */
-
-html.mindful-youtube .ytp-chrome-controls {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-html.mindful-youtube .html5-video-player:hover .ytp-chrome-controls {
-  opacity: 1;
-}
-
-/* =======================
-COMMENTS
-======================= */
-
-html.mindful-youtube .ytd-comments {
-  display: block !important;
-  max-width: 900px !important;
-  margin: 24px auto !important;
-  padding: 0 16px !important;
-}
-
-html.mindful-youtube .ytd-comment-thread-renderer {
-  background: transparent !important;
-  border: none !important;
-}
-
-html.mindful-youtube .ytd-comment-renderer {
-  color: var(--mf-text) !important;
-}
-
-html.mindful-youtube #author-text {
-  color: var(--mf-muted) !important;
-}
-
-html.mindful-youtube .ytd-comment-action-buttons-renderer {
-  opacity: 0.7;
-}
-
-html.mindful-youtube .ytd-comment-action-buttons-renderer:hover {
-  opacity: 1;
-}
-
-/* =======================
-PROMOTED CONTENT
-======================= */
-
+  ytd-merch-shelf-renderer,
 html:is(.mindful-youtube, .mindful-youtube-safe).hide-promoted-content
   ytd-in-feed-ad-layout-renderer,
 html:is(.mindful-youtube, .mindful-youtube-safe).hide-promoted-content
@@ -448,19 +327,7 @@ html:is(.mindful-youtube, .mindful-youtube-safe).hide-promoted-content
   display: none !important;
 }
 
-/* OTHERS */
-
-html.mindful-youtube .ytp-play-progress.ytp-swatch-background-color,
-html.mindful-youtube .ytp-play-progress {
-  background: var(--yt-progress-color) !important;
-}
-
-html.mindful-youtube .ytp-scrubber-button.ytp-swatch-background-color,
-html.mindful-youtube .ytp-scrubber-button {
-  background: var(--yt-scrubber-color) !important;
-  box-shadow: 0 0 5px var(--yt-scrubber-color) !important;
-}
-
+html.yt-page-home.yt-hide-rec ytd-video-preview,
 html.yt-page-home.yt-hide-rec ytd-browse[page-subtype="home"] #contents,
 html.yt-page-watch.yt-hide-rec #related {
   display: none !important;
@@ -485,19 +352,128 @@ html.yt-page-watch.yt-hide-rec:not(.yt-hide-playlists)
   box-sizing: border-box;
 }
 
-html.yt-page-home.yt-hide-rec
+html.yt-page-watch.yt-hide-comments #comments {
+  display: none !important;
+}
+html.mindful-youtube.yt-page-home.yt-hide-rec
+  ytd-browse[page-subtype="home"]
+  ytd-rich-grid-renderer {
+  display: none !important;
+}
+html.mindful-youtube-safe.yt-page-home.yt-hide-rec
   ytd-browse[page-subtype="home"]
   ytd-rich-grid-renderer::after {
-  content: "Home recommendations are hidden by MindFulCloud.";
-  display: grid;
-  min-height: 240px;
-  place-items: center;
-  padding: 24px;
+  content: "Home recommendations are hidden by MindFulCloud. Use search or your subscriptions to continue.";
+  display: block;
+  padding: 48px 24px;
   color: var(--yt-spec-text-secondary, #606060);
   font-size: 14px;
   text-align: center;
 }
-
-html.yt-page-watch.yt-hide-comments #comments {
-  display: none !important;
+html.mindful-youtube .mfc-home-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: min(65vh, 620px);
+  padding: 48px 24px;
+  gap: 16px;
+  color: var(--mf-text);
+  text-align: center;
+  font-family: inherit;
+}
+html.mindful-youtube .mfc-home-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--mf-border);
+  border-radius: 22px;
+  background: var(--mf-chip);
+  color: var(--mf-accent);
+  font-size: 30px;
+}
+html.mindful-youtube .mfc-home-state h2 {
+  margin: 8px 0 0;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.7px;
+}
+html.mindful-youtube .mfc-home-state p {
+  max-width: 380px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--mf-muted);
+}
+html.mindful-youtube .mfc-home-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+html.mindful-youtube .mfc-home-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--mf-border);
+  border-radius: 20px;
+  background: var(--mf-chip);
+  color: var(--mf-text);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+html.mindful-youtube .mfc-home-actions :is(a, button):hover {
+  background: var(--mf-chip-hover);
+}
+html.mindful-youtube .mfc-home-actions :is(a, button):focus-visible {
+  outline: 2px solid var(--mf-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 2199px) {
+  html.mindful-youtube {
+    --mf-grid-columns: 6;
+  }
+}
+@media (max-width: 1599px) {
+  html.mindful-youtube {
+    --mf-grid-columns: 4;
+  }
+}
+@media (max-width: 1199px) {
+  html.mindful-youtube {
+    --mf-grid-columns: 3;
+  }
+}
+@media (max-width: 899px) {
+  html.mindful-youtube {
+    --mf-grid-columns: 2;
+  }
+}
+@media (max-width: 599px) {
+  html.mindful-youtube {
+    --mf-grid-columns: 1;
+    --mf-radius: 10px;
+  }
+  html.mindful-youtube ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+    padding: 12px 4px !important;
+  }
+  html.mindful-youtube .mfc-home-state h2 {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.mindful-youtube
+    :is(
+      ytd-rich-item-renderer,
+      ytd-guide-entry-renderer,
+      .mfc-home-actions a,
+      .mfc-home-actions button
+    ) {
+    transition: none !important;
+  }
 }

@@ -1,16 +1,7 @@
-html.mindful-twitter.tw-zen body {
-  background: var(--bg) !important;
+/* A quiet, narrow timeline; essential navigation remains available. */
+html.mindful-twitter.tw-zen {
+  --mfc-x-width: 600px;
 }
-
-html.mindful-twitter.tw-zen main {
-  max-width: 560px !important;
-  margin: auto !important;
-}
-
-html.mindful-twitter.tw-zen aside,
-html.mindful-twitter.tw-zen nav[aria-label="Primary"],
-html.mindful-twitter.tw-zen [aria-label="Timeline: Trending now"],
-html.mindful-twitter.tw-zen [aria-label="Who to follow"],
-html.mindful-twitter.tw-zen [data-testid="sidebarColumn"] {
-  display: none !important;
+html.mindful-twitter.tw-zen article[data-testid="tweet"] {
+  padding-block: 22px !important;
 }

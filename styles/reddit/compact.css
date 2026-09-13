@@ -1,12 +1,9 @@
-/* Compact mode keeps Reddit familiar, but reduces spacing for scanning. */
-html.mindful-reddit.rd-compact shreddit-post,
-html.mindful-reddit.rd-compact div[data-testid="post-container"] {
-  margin-bottom: 6px !important;
-  padding-top: 8px !important;
-  padding-bottom: 8px !important;
+/* More posts on screen, without shrinking their text or controls. */
+html.mindful-reddit.rd-compact {
+  --mfc-rd-width: 900px;
+  --mfc-rd-radius: 10px;
 }
-
-html.mindful-reddit.rd-compact aside,
-html.mindful-reddit.rd-compact [data-testid="right-sidebar"] {
-  display: none !important;
+html.mindful-reddit.rd-compact :is(shreddit-post, div[data-testid="post-container"]) {
+  margin-bottom: 7px !important;
+  padding: 12px 16px !important;
 }

@@ -10,20 +10,52 @@
     <main class="container">
       <header class="app-header">
         <div class="brand-lockup">
-          <img class="brand-icon" src="../icons/icon48.png" alt="" />
+          <span class="brand-icon" aria-hidden="true"
+            ><svg viewBox="0 0 32 32" fill="none">
+              <path
+                d="M9 23h14a6 6 0 0 0 .5-12A8 8 0 0 0 8 13a5 5 0 0 0 1 10Z"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+              <path
+                d="m12 17 3 3 5-6"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              /></svg
+          ></span>
           <div>
-            <p class="eyebrow">A quieter web</p>
             <h1>MindFulCloud</h1>
+            <p class="eyebrow">A little less noise.</p>
           </div>
         </div>
         <div class="master-control">
-          <span>Extension</span>
+          <span id="masterStatus">Enabled</span>
           <label class="switch large" title="Enable MindFulCloud">
-            <input type="checkbox" id="masterEnabled" />
+            <input type="checkbox" id="masterEnabled" aria-label="Enable MindFulCloud" />
             <span class="slider"></span>
           </label>
         </div>
       </header>
+
+      <section class="welcome" aria-label="Welcome">
+        <div>
+          <p class="section-kicker">MAKE ROOM FOR WHAT MATTERS</p>
+          <h2>Your web, <em>at ease.</em></h2>
+          <p>Less distraction. More intention.</p>
+        </div>
+        <svg class="welcome-art" viewBox="0 0 88 88" fill="none" aria-hidden="true">
+          <circle cx="44" cy="44" r="37" stroke="currentColor" opacity=".18" />
+          <circle cx="44" cy="44" r="26" stroke="currentColor" opacity=".25" />
+          <path
+            d="M44 69V39m0 15C25 54 22 40 23 30c15 0 23 8 21 24Zm0-10c0-16 9-24 23-25 0 14-7 26-23 25Z"
+            fill="currentColor"
+            opacity=".65"
+          />
+          <path d="M29 72h30" stroke="currentColor" stroke-linecap="round" />
+        </svg>
+      </section>
 
       <section class="panel current-site unsupported" id="currentSitePanel">
         <span class="site-status-dot" aria-hidden="true"></span>
@@ -35,51 +67,101 @@
         <div class="pause-control">
           <span>Pause</span>
           <label class="switch" title="Pause this site">
-            <input type="checkbox" id="sitePaused" />
+            <input type="checkbox" id="sitePaused" aria-label="Pause this site" />
             <span class="slider"></span>
           </label>
         </div>
       </section>
 
-      <section class="panel general-panel">
+      <section class="panel general-panel" aria-labelledby="presetHeading">
         <div class="section-heading">
-          <div>
-            <p class="section-kicker">Quick setup</p>
-            <h2>Browsing preset</h2>
-          </div>
-          <span class="section-badge">Global</span>
+          <h2 id="presetHeading">Find your focus</h2>
+          <span class="section-badge" id="presetBadge">Custom</span>
         </div>
-        <div class="row">
-          <label for="globalPreset">Preset</label>
-          <select id="globalPreset">
-            <option value="custom">Custom</option>
-            <option value="calm">Calm</option>
-            <option value="focus">Focus</option>
-            <option value="deep-focus">Deep Focus</option>
-          </select>
+        <select id="globalPreset" hidden aria-label="Browsing preset">
+          <option value="custom">Custom</option>
+          <option value="calm">Calm</option>
+          <option value="focus">Focus</option>
+          <option value="deep-focus">Deep Focus</option>
+        </select>
+        <div class="preset-options" role="group" aria-label="Browsing presets">
+          <button
+            class="preset-option"
+            type="button"
+            data-preset="calm"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 9c3-5 5 5 8 0s5 5 8 0M4 15c3-5 5 5 8 0s5 5 8 0" /></svg
+            ><strong>Calm</strong><span>A lighter touch</span>
+          </button>
+          <button
+            class="preset-option"
+            type="button"
+            data-preset="focus"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" /></svg
+            ><strong>Focus</strong><span>Only the essentials</span>
+          </button>
+          <button
+            class="preset-option"
+            type="button"
+            data-preset="deep-focus"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M19 14A8 8 0 0 1 10 5a8 8 0 1 0 9 9Z" />
+              <path d="M18 3v4m-2-2h4" /></svg
+            ><strong>Deep focus</strong><span>Go a little further</span>
+          </button>
         </div>
-        <label class="row">
-          <span>Hide promoted/ad content</span>
-          <span class="switch">
-            <input type="checkbox" id="hidePromotedContent" />
-            <span class="slider"></span>
-          </span>
-        </label>
+        <p class="preset-description" id="presetDescription">
+          Your own balance, fine-tuned below.
+        </p>
+        <label class="row promoted-row"
+          ><span class="setting-copy"
+            ><strong>Hide promoted content</strong
+            ><small>Fewer ads in supported feeds</small></span
+          ><span class="switch"
+            ><input type="checkbox" id="hidePromotedContent" /><span
+              class="slider"
+            ></span></span
+        ></label>
       </section>
 
       <div class="section-heading platform-heading">
         <div>
-          <p class="section-kicker">Fine tuning</p>
-          <h2>Platforms</h2>
+          <h2>Your platforms</h2>
         </div>
-        <span class="section-note">Auto-saved</span>
+        <span class="section-note" id="saveState">Saved automatically</span>
       </div>
 
       <section class="site-grid">
         <article class="site-card" data-site="youtube">
           <div class="site-card-header">
             <h2>
-              <button class="site-card-toggle" type="button" aria-expanded="true">
+              <button
+                class="site-card-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="youtubeControls"
+              >
+                <span class="platform-icon" aria-hidden="true"
+                  ><svg viewBox="0 0 24 24" fill="none">
+                    <rect
+                      x="3"
+                      y="6"
+                      width="18"
+                      height="12"
+                      rx="4"
+                      fill="currentColor"
+                      stroke="none"
+                    />
+                    <path d="m10 9 5 3-5 3Z" fill="var(--surface)" stroke="none" /></svg
+                ></span>
                 <span>YouTube</span>
                 <span class="card-chevron" aria-hidden="true"></span>
               </button>
@@ -91,187 +173,159 @@
               <option value="deep-focus">Deep Focus</option>
             </select>
           </div>
-          <label class="row compatibility-row">
-            <span class="setting-copy">
-              <strong>Compatibility mode</strong>
-              <small>Keep hiding rules, restore YouTube's layout</small>
-            </span>
-            <span class="switch">
-              <input type="checkbox" id="ytSafeMode" />
-              <span class="slider"></span>
-            </span>
-          </label>
-          <div class="page-rule-picker">
-            <div>
-              <label for="ytPageScope">Rules for</label>
-              <select id="ytPageScope">
-                <option value="home">Home</option>
-                <option value="watch">Watch</option>
-                <option value="search">Search</option>
-                <option value="channel">Channels</option>
-              </select>
+          <div class="site-card-body" id="youtubeControls">
+            <div class="page-rule-picker">
+              <div>
+                <label for="ytPageScope">Rules for</label>
+                <select id="ytPageScope">
+                  <option value="home">Home</option>
+                  <option value="watch">Watch</option>
+                  <option value="search">Search</option>
+                  <option value="channel">Channels</option>
+                </select>
+              </div>
+              <p id="ytPageHint">Tune the YouTube home feed.</p>
             </div>
-            <p id="ytPageHint">Tune the YouTube home feed.</p>
-          </div>
-          <div class="rule-list">
-            <label class="row youtube-rule" data-youtube-rule="recommendations">
-              <span class="setting-copy">
-                <strong id="ytHideRecLabel">Hide home feed</strong>
-                <small id="ytHideRecHint">Remove recommended videos from Home</small>
-              </span>
-              <span class="switch">
-                <input type="checkbox" id="ytHideRec" />
-                <span class="slider"></span>
-              </span>
-            </label>
-            <label class="row youtube-rule" data-youtube-rule="playlists">
-              <span class="setting-copy">
-                <strong>Hide playlists</strong>
-                <small>Playlist queues beside the player</small>
-              </span>
-              <span class="switch">
-                <input type="checkbox" id="ytHidePlaylists" />
-                <span class="slider"></span>
-              </span>
-            </label>
-            <label class="row youtube-rule" data-youtube-rule="comments">
-              <span class="setting-copy">
-                <strong>Hide comments</strong>
-                <small>Conversation below the video</small>
-              </span>
-              <span class="switch">
-                <input type="checkbox" id="ytHideComments" />
-                <span class="slider"></span>
-              </span>
-            </label>
-            <label class="row youtube-rule" data-youtube-rule="shorts">
-              <span class="setting-copy">
-                <strong>Hide Shorts</strong>
-                <small>Short-form shelves and cards</small>
-              </span>
-              <span class="switch">
-                <input type="checkbox" id="ytHideShorts" />
-                <span class="slider"></span>
-              </span>
-            </label>
-          </div>
-          <div class="show-once-panel">
-            <div class="show-once-heading">
-              <strong>Show once</strong>
-              <span>Current tab only</span>
+            <div class="rule-list">
+              <label class="row youtube-rule" data-youtube-rule="recommendations">
+                <span class="setting-copy">
+                  <strong id="ytHideRecLabel">Hide home feed</strong>
+                  <small id="ytHideRecHint">Remove recommended videos from Home</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" id="ytHideRec" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+              <label class="row youtube-rule" data-youtube-rule="playlists">
+                <span class="setting-copy">
+                  <strong>Hide playlists</strong>
+                  <small>Playlist queues beside the player</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" id="ytHidePlaylists" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+              <label class="row youtube-rule" data-youtube-rule="comments">
+                <span class="setting-copy">
+                  <strong>Hide comments</strong>
+                  <small>Conversation below the video</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" id="ytHideComments" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+              <label class="row youtube-rule" data-youtube-rule="shorts">
+                <span class="setting-copy">
+                  <strong>Hide Shorts</strong>
+                  <small>Short-form shelves and cards</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" id="ytHideShorts" />
+                  <span class="slider"></span>
+                </span>
+              </label>
             </div>
-            <div class="show-once-actions">
-              <button
-                class="show-once-button"
-                id="ytShowRecommendationsOnce"
-                type="button"
-              >
-                Recommendations
-              </button>
-              <button class="show-once-button" id="ytShowPlaylistsOnce" type="button">
-                Playlists
-              </button>
-              <button class="show-once-button" id="ytShowCommentsOnce" type="button">
-                Comments
-              </button>
-              <button class="show-once-button" id="ytShowShortsOnce" type="button">
-                Shorts
-              </button>
+            <div class="show-once-panel">
+              <div class="show-once-heading">
+                <strong>Show once</strong>
+                <span>Current tab only</span>
+              </div>
+              <div class="show-once-actions">
+                <button
+                  class="show-once-button"
+                  id="ytShowRecommendationsOnce"
+                  type="button"
+                >
+                  Recommendations
+                </button>
+                <button class="show-once-button" id="ytShowPlaylistsOnce" type="button">
+                  Playlists
+                </button>
+                <button class="show-once-button" id="ytShowCommentsOnce" type="button">
+                  Comments
+                </button>
+                <button class="show-once-button" id="ytShowShortsOnce" type="button">
+                  Shorts
+                </button>
+              </div>
             </div>
-          </div>
-          <label class="row yt-layout-control">
-            <span>Floating sidebar</span>
-            <span class="switch">
-              <input type="checkbox" id="ytHamburger" />
-              <span class="slider"></span>
-            </span>
-          </label>
-          <label class="row yt-layout-control">
-            <span>Videos in a row</span>
-            <input
-              class="number-input"
-              type="number"
-              id="ytVideosPerRow"
-              min="2"
-              max="8"
-              step="1"
-            />
-          </label>
-          <div class="color-row yt-layout-control">
-            <label for="ytProgressColor">Progress</label>
-            <input type="color" id="ytProgressColor" />
-            <input
-              class="hex-input"
-              id="ytProgressHex"
-              maxlength="7"
-              spellcheck="false"
-            />
-          </div>
-          <div class="color-row yt-layout-control">
-            <label for="ytScrubberColor">Scrubber</label>
-            <input type="color" id="ytScrubberColor" />
-            <input
-              class="hex-input"
-              id="ytScrubberHex"
-              maxlength="7"
-              spellcheck="false"
-            />
-          </div>
-        </article>
-
-        <article class="site-card" data-site="youtubeMusic">
-          <div class="site-card-header">
-            <h2>
-              <button class="site-card-toggle" type="button" aria-expanded="true">
-                <span>YouTube Music</span>
-                <span class="card-chevron" aria-hidden="true"></span>
-              </button>
-            </h2>
-            <select id="ytmMode" aria-label="YouTube Music mode">
-              <option value="minimal">Minimal</option>
-              <option value="focus">Focus</option>
-            </select>
-          </div>
-          <label class="row">
-            <span>Floating sidebar</span>
-            <span class="switch">
-              <input type="checkbox" id="ytmFloatingSidebar" />
-              <span class="slider"></span>
-            </span>
-          </label>
-          <label class="row">
-            <span>Show playlist songs</span>
-            <span class="switch">
-              <input type="checkbox" id="ytmShowPlaylistSongs" />
-              <span class="slider"></span>
-            </span>
-          </label>
-          <div class="color-row">
-            <label for="ytmProgressColor">Progress</label>
-            <input type="color" id="ytmProgressColor" />
-            <input
-              class="hex-input"
-              id="ytmProgressHex"
-              maxlength="7"
-              spellcheck="false"
-            />
-          </div>
-          <div class="color-row">
-            <label for="ytmScrubberColor">Scrubber</label>
-            <input type="color" id="ytmScrubberColor" />
-            <input
-              class="hex-input"
-              id="ytmScrubberHex"
-              maxlength="7"
-              spellcheck="false"
-            />
+            <details class="advanced-settings">
+              <summary>Layout &amp; player style</summary>
+              <label class="row compatibility-row">
+                <span class="setting-copy">
+                  <strong>Compatibility mode</strong>
+                  <small>Keep hiding rules, restore YouTube's layout</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" id="ytSafeMode" />
+                  <span class="slider"></span>
+                </span> </label
+              ><label class="row yt-layout-control">
+                <span>Floating sidebar</span>
+                <span class="switch">
+                  <input type="checkbox" id="ytHamburger" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+              <label class="row yt-layout-control">
+                <span>Videos in a row</span>
+                <input
+                  class="number-input"
+                  type="number"
+                  id="ytVideosPerRow"
+                  aria-label="Videos per row"
+                  min="2"
+                  max="8"
+                  step="1"
+                />
+              </label>
+              <div class="color-row yt-layout-control">
+                <label for="ytProgressColor">Progress</label>
+                <input type="color" id="ytProgressColor" />
+                <input
+                  class="hex-input"
+                  id="ytProgressHex"
+                  aria-label="YouTube progress color hex"
+                  maxlength="7"
+                  spellcheck="false"
+                />
+              </div>
+              <div class="color-row yt-layout-control">
+                <label for="ytScrubberColor">Scrubber</label>
+                <input type="color" id="ytScrubberColor" />
+                <input
+                  class="hex-input"
+                  id="ytScrubberHex"
+                  aria-label="YouTube scrubber color hex"
+                  maxlength="7"
+                  spellcheck="false"
+                />
+              </div>
+            </details>
           </div>
         </article>
 
         <article class="site-card" data-site="reddit">
           <div class="site-card-header">
             <h2>
-              <button class="site-card-toggle" type="button" aria-expanded="true">
+              <button
+                class="site-card-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="redditControls"
+              >
+                <span class="platform-icon" aria-hidden="true"
+                  ><svg viewBox="0 0 24 24" fill="none">
+                    <path d="m12 8 2-5 5 1" />
+                    <circle cx="20" cy="4" r="2" />
+                    <ellipse cx="12" cy="14" rx="9" ry="6" />
+                    <path d="M4 11C0 6 0 16 3 15m17-4c4-5 4 5 1 4M8 16c2 2 6 2 8 0" />
+                    <circle cx="8" cy="12" r="1" fill="currentColor" />
+                    <circle cx="16" cy="12" r="1" fill="currentColor" /></svg
+                ></span>
                 <span>Reddit</span>
                 <span class="card-chevron" aria-hidden="true"></span>
               </button>
@@ -283,12 +337,27 @@
               <option value="focus">Focus</option>
             </select>
           </div>
+          <div class="site-card-body" id="redditControls">
+            <p class="mode-description" data-mode-description="reddit"></p>
+          </div>
         </article>
 
         <article class="site-card" data-site="twitter">
           <div class="site-card-header">
             <h2>
-              <button class="site-card-toggle" type="button" aria-expanded="true">
+              <button
+                class="site-card-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="twitterControls"
+              >
+                <span class="platform-icon" aria-hidden="true"
+                  ><svg viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="m5 4 14 16h-4L1 4h4Zm14 0L5 20"
+                      transform="translate(2 0)"
+                    /></svg
+                ></span>
                 <span>Twitter / X</span>
                 <span class="card-chevron" aria-hidden="true"></span>
               </button>
@@ -300,12 +369,25 @@
               <option value="zen">Zen</option>
             </select>
           </div>
+          <div class="site-card-body" id="twitterControls">
+            <p class="mode-description" data-mode-description="twitter"></p>
+          </div>
         </article>
 
         <article class="site-card" data-site="pinterest">
           <div class="site-card-header">
             <h2>
-              <button class="site-card-toggle" type="button" aria-expanded="true">
+              <button
+                class="site-card-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="pinterestControls"
+              >
+                <span class="platform-icon" aria-hidden="true"
+                  ><svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m9 21 3-13m-1 6c5 4 8-6 3-7-5-2-8 5-5 7" /></svg
+                ></span>
                 <span>Pinterest</span>
                 <span class="card-chevron" aria-hidden="true"></span>
               </button>
@@ -315,16 +397,23 @@
               <option value="dark">Dark</option>
             </select>
           </div>
+          <div class="site-card-body" id="pinterestControls">
+            <p class="mode-description" data-mode-description="pinterest"></p>
+          </div>
         </article>
       </section>
 
       <section class="panel tools" aria-label="Settings tools">
         <div class="tools-copy">
-          <strong>Reset settings</strong>
-          <span>Restore defaults for every platform</span>
+          <strong>A fresh start</strong>
+          <span>Restore your original settings</span>
         </div>
-        <button class="button danger" id="resetSettings">Reset</button>
+        <button class="button danger" id="resetSettings">Reset settings</button>
       </section>
+
+      <footer class="app-footer">
+        <span>Less noise. More you.</span><span>MindFulCloud</span>
+      </footer>
 
       <p class="status-message" id="statusMessage" role="status"></p>
     </main>

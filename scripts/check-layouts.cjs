@@ -190,75 +190,208 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
   assert.equal(await visible("#related"), false, "Compatibility keeps hiding rules");
   await evaluate(`applySettings({...activeSettings,enabled:false})`);
   assert.equal(await visible("#related"), true, "Disable restores recommendations");
-
-  const reddit = `<shreddit-app><header>reddit <input placeholder="Search Reddit" /></header><div class="shell"><nav><a href="/">Home</a><a href="/r/popular">Popular</a><a href="/r/design">r/design</a></nav><div class="main-container"><main id="main-content"><h1>Your communities</h1><nav aria-label="Sort"><a href="#">Best · New · Top</a></nav>${["A small workspace with a little room to think", "What have you been making this week?", "The details that make a place feel like home"].map((title) => `<shreddit-post><small>r/design · 2 hours ago</small><h2 slot="title">${title}</h2><p slot="text-body">A space for thoughtful ideas and conversations. Share something that made your day a little better.</p><button>↑ 128</button> <button>32 comments</button></shreddit-post>`).join("")}</main><aside id="right-sidebar-container">Related communities</aside></div></div></shreddit-app>`;
-  const redditBaseline = `shreddit-app,shreddit-post{display:block}header{height:64px;padding:16px 24px;border-bottom:1px solid #8884;font-size:22px}header input{margin-left:32px;padding:6px;border-radius:18px}.shell{display:flex;padding:24px;gap:32px}.shell>nav{width:190px;flex-shrink:0}nav a{display:block;padding:12px;text-decoration:none}.main-container{display:grid;grid-template-columns:1fr 280px;gap:32px;flex:1;min-width:0}main{min-width:0}shreddit-post{padding:8px;border-bottom:1px solid #8884}h1{font-size:24px}h2{font-size:20px}button{border:0;padding:8px 12px;border-radius:18px} @media(max-width:767px){.shell{padding:12px;gap:0}.shell>nav{display:none}}`;
-  await load("reddit", reddit, redditBaseline);
-  for (const [mode, width] of [
-    ["minimal", 820],
-    ["compact", 900],
-    ["focus", 720],
-  ]) {
-    await evaluate(
-      `applySettings({...activeSettings,reddit:{...activeSettings.reddit,mode:${JSON.stringify(mode)}}})`,
-    );
-    assert.equal(await visible("#right-sidebar-container"), false);
-    assert.equal(
-      await visible('nav[aria-label="Sort"]'),
-      true,
-      "Reddit sort navigation stays available",
-    );
-    assert.ok(
-      (await rect("#main-content")).width <= width + 1,
-      JSON.stringify({
-        mode,
-        expected: width,
-        rect: await rect("#main-content"),
-        maxWidth: await computed("#main-content", "maxWidth"),
-      }),
-    );
-    await noOverflow("Reddit desktop");
-  }
-  await screenshot("layout-reddit");
-  await viewport(390);
-  await noOverflow("Reddit mobile");
-  await evaluate("applySettings({...activeSettings,enabled:false})");
-  assert.equal(await visible("#right-sidebar-container"), true);
-
-  const twitter = `<div id="react-root"><div class="shell"><header role="banner"><strong>𝕏</strong><nav aria-label="Primary"><a href="/home">Home</a><a href="/explore">Explore</a><a href="/notifications">Notifications</a><a href="/messages">Messages</a><a href="/profile">Profile</a></nav><button>Post</button></header><main role="main"><div class="columns"><div data-testid="primaryColumn"><h1>For you <small>Following</small></h1>${["Make a little space for the things you enjoy.", "Good design gives you room to breathe.", "An afternoon outside is always a good idea."].map((text) => `<article data-testid="tweet"><strong>Studio Notes</strong> <small>@studionotes · 2h</small><p data-testid="tweetText">${text}</p><div role="group"><button>Reply</button><button>Repost</button><button>Like</button></div></article>`).join("")}</div><aside data-testid="sidebarColumn">What's happening</aside></div></main></div></div>`;
-  const twitterBaseline = `.shell{display:flex;justify-content:flex-end}header[role=banner]{width:240px;padding:24px;flex-shrink:0}header strong{font-size:32px}nav a{display:block;padding:14px 0;text-decoration:none;font-size:19px}main{flex-grow:1}.columns{display:flex;width:1000px}[data-testid=primaryColumn]{width:600px;border:1px solid #8884}[data-testid=sidebarColumn]{width:350px;padding:24px}article{padding:12px}h1{font-size:18px;padding:22px;margin:0;border-bottom:1px solid #8884}h1 small{margin-left:60px}button{border:0;background:transparent;color:inherit;padding:8px 14px;cursor:pointer}article small{opacity:.65} @media(max-width:699px){header[role=banner]{width:64px;padding:12px 8px}header nav a{font-size:10px;overflow-wrap:anywhere}header button{padding:6px}h1 small{margin-left:20px}}`;
-  for (const dark of [false, true]) {
-    await load("twitter", twitter, twitterBaseline, "home", dark);
-    const background = await computed("body", "backgroundColor");
-    for (const [mode, width] of [
-      ["minimal", 660],
-      ["focus", 720],
-      ["zen", 600],
-    ]) {
-      await evaluate(
-        `applySettings({...activeSettings,twitter:{...activeSettings.twitter,mode:${JSON.stringify(mode)}}})`,
-      );
-      assert.equal(await visible('[data-testid="sidebarColumn"]'), false);
-      assert.equal(
-        await visible('nav[aria-label="Primary"]'),
-        true,
-        "X navigation stays usable",
-      );
-      assert.equal(
-        await computed("body", "backgroundColor"),
-        background,
-        "X theme stays native",
-      );
-      assert.ok((await rect('[data-testid="primaryColumn"]')).width <= width);
-      await noOverflow("X desktop");
-    }
-    await screenshot(`layout-x-${dark ? "dark" : "light"}`);
-    await viewport(390);
-    await noOverflow("X mobile");
-    await evaluate("applySettings({...activeSettings,enabled:false})");
-    assert.equal(await visible('[data-testid="sidebarColumn"]'), true);
-  }
-  console.log(
-    "Layout fixtures passed: adaptive YouTube grid, header spacing, native navigation/player modes, quiet Home reveal, playlist restoration, X/Reddit reading widths, mobile overflow, themes, and disable restoration.",
+  // A real canvas-backed video exercises rendering, transitions and video metadata.
+  await load("youtube", watch, youtubeBaseline, "watch", true);
+  await evaluate(`
+    window.lightSource = document.createElement('canvas');
+    lightSource.width = 160; lightSource.height = 90;
+    window.lightContext = lightSource.getContext('2d');
+    lightContext.fillStyle = '#ff0000'; lightContext.fillRect(0,0,160,90);
+    window.testVideo = document.querySelector('video');
+    testVideo.muted = true;
+    testVideo.srcObject = lightSource.captureStream(20);
+    testVideo.play();
+    const nativeGlow = document.createElement('div');
+    nativeGlow.id = 'cinematics';
+    document.querySelector('ytd-watch-flexy').append(nativeGlow);
+    window.sampleLight = () => Array.from(document.querySelector('#mfc-ambient-light-layer canvas').getContext('2d').getImageData(24,13,1,1).data);
+  `);
+  await until(
+    `document.querySelector('#mfc-ambient-light-layer')?.classList.contains('is-ready')`,
   );
+  assert.equal(
+    await computed("#cinematics", "display"),
+    "none",
+    "Native bounded light cannot overlap the full-page backdrop",
+  );
+  assert.equal(
+    await evaluate(
+      `document.querySelector('#mfc-ambient-light-layer').parentElement === document.documentElement`,
+    ),
+    true,
+  );
+  const backdrop = await rect("#mfc-ambient-light-layer");
+  assert.equal(backdrop.width, await evaluate("document.documentElement.clientWidth"));
+  assert.equal(backdrop.height, 900);
+  assert.equal(backdrop.left, 0);
+  assert.equal(backdrop.top, 0);
+  assert.ok(
+    (await evaluate(`sampleLight()[0]`)) > 220,
+    "Ambient canvas samples the playing video",
+  );
+  await evaluate(`testVideo.dispatchEvent(new Event('waiting'))`);
+  assert.equal(await evaluate("ambientFrame"), 0, "Buffering suspends ambient work");
+  await evaluate(`syncYouTubeAmbientLight()`);
+  assert.equal(
+    await evaluate("ambientFrame"),
+    0,
+    "A layout update cannot restart light while buffering",
+  );
+  await evaluate(`testVideo.dispatchEvent(new Event('playing'))`);
+  await until(`ambientFrame !== 0`);
+  await evaluate(`lightContext.fillStyle='#0000ff';lightContext.fillRect(0,0,160,90)`);
+  await until(`sampleLight()[2] > 10 && sampleLight()[0] > 80`);
+  await until(`sampleLight()[2] > 220 && sampleLight()[0] < 35`);
+  await evaluate(`testVideo.pause()`);
+  await until(`ambientFrame === 0`);
+  await viewport(1440);
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 620,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await until(
+    `document.querySelector('#player-container-outer').getBoundingClientRect().height < 390`,
+  );
+  const shortPlayer = await rect("#player-container-outer");
+  assert.ok(
+    shortPlayer.bottom < 620 - 70,
+    "Auto size leaves the controls below the video visible on short screens",
+  );
+  await evaluate(
+    `applySettings({...activeSettings,youtube:{...activeSettings.youtube,autoResizeVideo:false}})`,
+  );
+  await until(
+    `!document.querySelector('ytd-watch-flexy').style.getPropertyValue('--mfc-player-width')`,
+  );
+  await evaluate(
+    `applySettings({...activeSettings,youtube:{...activeSettings.youtube,autoResizeVideo:true}})`,
+  );
+  await until(
+    `!!document.querySelector('ytd-watch-flexy').style.getPropertyValue('--mfc-player-width')`,
+  );
+  await evaluate(`document.querySelector('ytd-watch-flexy').setAttribute('theater','')`);
+  await until(
+    `!document.querySelector('ytd-watch-flexy').style.getPropertyValue('--mfc-player-width')`,
+  );
+  await evaluate(`document.querySelector('ytd-watch-flexy').removeAttribute('theater')`);
+  await until(
+    `!!document.querySelector('ytd-watch-flexy').style.getPropertyValue('--mfc-player-width')`,
+  );
+  await evaluate(
+    `document.querySelector('#movie_player').classList.add('ytp-fullscreen')`,
+  );
+  await until(`!document.querySelector('#mfc-ambient-light-layer')`);
+  await evaluate(
+    `applySettings({...activeSettings,youtube:{...activeSettings.youtube,ambientLightFullscreen:true}})`,
+  );
+  await until(
+    `document.querySelector('#movie_player > #mfc-ambient-light-layer')?.classList.contains('is-ready')`,
+  );
+  assert.notEqual(
+    await computed("#mfc-ambient-light-layer", "clipPath"),
+    "none",
+    "Fullscreen light cannot cover the video picture",
+  );
+  await evaluate(
+    `document.querySelector('#movie_player').classList.remove('ytp-fullscreen')`,
+  );
+  await until(`!!document.querySelector('html > #mfc-ambient-light-layer')`);
+  await viewport(1440);
+  await evaluate(`
+    const gradient = lightContext.createLinearGradient(0,0,160,90);
+    gradient.addColorStop(0,'#9e75ed');gradient.addColorStop(.5,'#336ac4');gradient.addColorStop(1,'#e2a055');
+    lightContext.fillStyle=gradient;lightContext.fillRect(0,0,160,90);
+    testVideo.play();
+  `);
+  await until(`sampleLight()[0] > 35 && sampleLight()[2] > 90`);
+  await evaluate("new Promise(resolve => setTimeout(resolve, 900))");
+  await screenshot("layout-youtube-ambient");
+  await evaluate(
+    `lightSource.width=90;lightSource.height=160;lightContext.fillStyle='#6078bd';lightContext.fillRect(0,0,90,160)`,
+  );
+  await until(`testVideo.videoHeight > testVideo.videoWidth`);
+  await until(
+    `parseFloat(document.querySelector('ytd-watch-flexy').style.getPropertyValue('--mfc-player-ratio')) < 1`,
+  );
+  const portrait = await rect("#player-container-outer");
+  assert.ok(
+    Math.abs(portrait.width / portrait.height - 9 / 16) < 0.01,
+    "Portrait videos retain their natural shape",
+  );
+  assert.ok(portrait.height < 700, "Portrait videos fit within the available height");
+  await evaluate(
+    `applySettings({...activeSettings,youtube:{...activeSettings.youtube,ambientLight:false}})`,
+  );
+  await until(`!document.querySelector('#mfc-ambient-light-layer')`);
+  assert.notEqual(
+    await computed("body", "backgroundColor"),
+    "rgba(0, 0, 0, 0)",
+    "Disabling restores the original page background",
+  );
+  await evaluate(
+    `applySettings({...activeSettings,youtube:{...activeSettings.youtube,ambientLight:true}})`,
+  );
+  await until(
+    `document.querySelector('#mfc-ambient-light-layer')?.classList.contains('is-ready')`,
+  );
+  await noOverflow("Viewport ambient creates no horizontal overflow");
+  await evaluate(`window.fixturePage='home';applySettings(activeSettings)`);
+  await until(`!document.querySelector('#mfc-ambient-light-layer')`);
+  assert.notEqual(
+    await computed("#cinematics", "display"),
+    "none",
+    "Leaving Watch restores the native backdrop",
+  );
+  await evaluate(`
+    testVideo.pause();
+    document.body.innerHTML = ${JSON.stringify(home)};
+    applySettings({...activeSettings,youtube:{...activeSettings.youtube,ambientLightHome:true}});
+  `);
+  await until(
+    `document.querySelector('html > #mfc-ambient-light-layer')?.classList.contains('is-ready')`,
+  );
+  assert.equal(
+    await evaluate(`ambientVideo === null && ambientFrame === 0`),
+    true,
+    "Home reuses the video colors without keeping a renderer running",
+  );
+  assert.ok(
+    await evaluate(`sampleLight().slice(0,3).some(channel => channel > 20)`),
+    "Home keeps the previous video's actual texture after the watch player is removed",
+  );
+  assert.equal(
+    await computed('ytd-browse[page-subtype="home"]', "backgroundColor"),
+    "rgba(0, 0, 0, 0)",
+    "The Home feed lets the light show through",
+  );
+  await screenshot("layout-youtube-home-ambient");
+  await evaluate(
+    `applySettings({...activeSettings,youtube:{...activeSettings.youtube,ambientLightHome:false}})`,
+  );
+  await until(`!document.querySelector('#mfc-ambient-light-layer')`);
+  await evaluate(
+    `applySettings({...activeSettings,youtube:{...activeSettings.youtube,ambientLightHome:true}})`,
+  );
+  await until(`!!document.querySelector('#mfc-ambient-light-layer')`);
+  await evaluate(`
+    const mini = document.createElement('ytd-miniplayer');
+    mini.style.cssText = 'display:block;width:320px;height:180px';
+    mini.append(testVideo.closest('#movie_player'));
+    document.body.append(mini);
+    testVideo.play();
+  `);
+  await until(`ambientVideo === testVideo`);
+  await evaluate(`lightContext.fillStyle='#00ff00';lightContext.fillRect(0,0,90,160)`);
+  await until(`sampleLight()[1] > 220 && sampleLight()[0] < 35`);
+  await evaluate(`document.querySelector('ytd-miniplayer').hidden = true`);
+  await until(`ambientVideo === null && ambientFrame === 0`);
+  await evaluate(`window.fixturePage='search';applySettings(activeSettings)`);
+  await until(`!document.querySelector('#mfc-ambient-light-layer')`);
+  await evaluate(`window.fixturePage='home';applySettings(activeSettings)`);
+  await until(`!!document.querySelector('#mfc-ambient-light-layer')`);
+  await evaluate(`applySettings({...activeSettings,enabled:false})`);
+  await until(`!document.querySelector('#mfc-ambient-light-layer')`);
+  await evaluate(`testVideo.srcObject.getTracks().forEach(track => track.stop())`);
 };

@@ -1,16 +1,13 @@
 {
   "manifest_version": 3,
   "name": "MindFulCloud",
-  "version": "7.1.8",
-  "description": "De-clutter your digital space across multiple platforms.",
+  "version": "7.11.0",
+  "description": "Create a calmer YouTube and Pinterest experience.",
   "permissions": ["storage", "activeTab"],
   "host_permissions": [
     "*://youtube.com/*",
     "*://www.youtube.com/*",
     "*://m.youtube.com/*",
-    "*://*.reddit.com/*",
-    "*://*.twitter.com/*",
-    "*://*.x.com/*",
     "*://*.pinterest.com/*"
   ],
   "action": {
@@ -18,7 +15,7 @@
     "default_icon": "icons/icon48.png"
   },
   "icons": {
-    "16": "icons/icon16.png",
+    "17": "icons/icon16.png",
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
@@ -29,24 +26,11 @@
         "*://youtube.com/*",
         "*://www.youtube.com/*",
         "*://m.youtube.com/*",
-        "*://*.reddit.com/*",
-        "*://*.twitter.com/*",
-        "*://*.x.com/*",
         "*://*.pinterest.com/*"
       ],
       "js": ["shared/settings.js", "content.js"],
       "css": [
         "styles/youtube/youtube-clean.css",
-        "styles/reddit/base.css",
-        "styles/reddit/minimal.css",
-        "styles/reddit/compact.css",
-        "styles/reddit/focus.css",
-        "styles/reddit/promoted-content.css",
-        "styles/twitter/base.css",
-        "styles/twitter/minimal.css",
-        "styles/twitter/focus.css",
-        "styles/twitter/zen.css",
-        "styles/twitter/promoted-content.css",
         "styles/pinterest/base.css",
         "styles/pinterest/minimal.css",
         "styles/pinterest/dark.css",
@@ -58,7 +42,10 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "mindful-new-v2@yourextension.com"
+      "id": "mindful-new-v2@yourextension.com",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }

@@ -3,11 +3,11 @@
 > A calmer cloud for loud websites.
 
 MindFulCloud is a lightweight, privacy-friendly browser extension that makes
-YouTube, Reddit, Twitter/X, and Pinterest feel quieter and easier
-to use. It removes visual pressure without blocking the sites themselves.
+YouTube and Pinterest feel quieter and easier to use. It removes visual
+pressure without blocking the sites themselves.
 
 <p>
-  <img alt="Version 7.1.8" src="https://img.shields.io/badge/version-7.1.8-6C63FF?style=for-the-badge">
+  <img alt="Version 7.11.0" src="https://img.shields.io/badge/version-7.11.0-6C63FF?style=for-the-badge">
   <img alt="Chrome ready" src="https://img.shields.io/badge/Chrome-ready-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white">
   <img alt="Firefox ready" src="https://img.shields.io/badge/Firefox-ready-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-34A853?style=for-the-badge">
@@ -60,42 +60,50 @@ Additional controls include:
   thumbnails, header overlap, or an unusual page arrangement.
 - **Layout controls** — choose 2–8 videos per Home row, use a floating sidebar,
   and customize player progress and scrubber colors.
+- **Ambient light** spreads softly blended video colors across the entire viewport.
+  Adjust brightness and softness in the Player tab, and choose whether to light
+  the empty space around a fullscreen video. YouTube's native glow is suppressed
+  while this effect is active to prevent overlapping backgrounds.
+  Enable **Also on Home / For you** to carry the last video's colors onto Home
+  in the same tab. A visible YouTube miniplayer keeps the colors updating; otherwise
+  the last sampled colors remain still. Play a video first after a page reload.
+- **Fit video to window** balances video width with the available screen height
+  when recommendations are hidden. Choose a maximum width from 960 to 1600 px
+  and adjust spacing above the player. Portrait videos keep their aspect ratio;
+  theater and fullscreen keep YouTube's own sizing.
 - **SPA-aware navigation** — page rules update as YouTube moves between Home,
   Watch, Search, and Channel views without a full reload.
+- **Smoother loading** applies saved rules before the first visible layout,
+  avoids repeating unchanged settings, and sizes the player with viewport CSS.
+  Ambient light uses a small preblurred texture and pauses while video buffers.
 
 ## Supported Platforms
 
 | Platform  | Modes and controls                                                                                                            |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | YouTube   | Calm, Focus, Deep Focus, independent recommendation/playlist rules, Show once, Compatibility Mode, layout and player controls |
-| Reddit    | Minimal, Compact, and Focus                                                                                                   |
-| Twitter/X | Minimal, Focus, and Zen                                                                                                       |
 | Pinterest | Minimal and Dark                                                                                                              |
 
 The popup uses a sage-and-cream palette with an automatic dark appearance,
 one-click preset cards, and keyboard-accessible platform controls. It moves the
-current platform to the top and opens its controls, while layout and player
-customization stay in an expandable section. Status indicators distinguish
+current platform to the top and opens its controls. YouTube settings are grouped
+into Player, Focus rules, and Appearance tabs, with global presets below them. Status indicators distinguish
 active, paused, and disabled states, and report when changes cannot be saved.
 
 YouTube Music is no longer supported or injected into. Its old preferences are
-removed the next time you save settings; other platform preferences are retained.
-
-Reddit uses centered reading columns and distinct spacious, compact, and focus
-layouts. X uses centered timelines with adjustable width through its modes. Both
-keep essential navigation and respect the site?s existing colors.
+removed the next time you save settings; Pinterest preferences are retained.
 
 ## Presets
 
 Presets configure all supported platforms together. Changing an individual
 setting switches the preset to **Custom**.
 
-| Preset     | YouTube                                                                | Reddit        | Twitter/X     | Pinterest     |
-| ---------- | ---------------------------------------------------------------------- | ------------- | ------------- | ------------- |
-| Calm       | Keep Home and playlists visible; hide Watch recommendations and Shorts | Minimal       | Zen           | Minimal       |
-| Focus      | Hide Home, Watch recommendations, comments, and Shorts; keep playlists | Compact       | Focus         | Dark          |
-| Deep Focus | Focus rules plus a floating sidebar                                    | Focus         | Zen           | Dark          |
-| Custom     | Your settings                                                          | Your settings | Your settings | Your settings |
+| Preset     | YouTube                                                                | Pinterest     |
+| ---------- | ---------------------------------------------------------------------- | ------------- |
+| Calm       | Keep Home and playlists visible; hide Watch recommendations and Shorts | Minimal       |
+| Focus      | Hide Home, Watch recommendations, comments, and Shorts; keep playlists | Dark          |
+| Deep Focus | Focus rules plus a floating sidebar                                    | Dark          |
+| Custom     | Your settings                                                          | Your settings |
 
 The global **Hide promoted/ad content** option applies to supported site
 themes where a stable promoted-content selector is available.
@@ -123,7 +131,7 @@ MindFulCloud is local-first:
 | ------------------ | ---------------------------------------------------------------------------- |
 | `storage`          | Saves settings, presets, and pause state locally.                            |
 | `activeTab`        | Detects and updates the current tab after the popup is opened.               |
-| `host_permissions` | Runs MindFulCloud only on YouTube, Reddit, Twitter/X, and Pinterest domains. |
+| `host_permissions` | Runs MindFulCloud only on YouTube and Pinterest domains. |
 
 The extension does not request the broader `tabs` permission.
 
@@ -137,7 +145,7 @@ First build the extension using the instructions in
 1. Open `chrome://extensions/` (or the browser's equivalent).
 2. Enable **Developer mode**.
 3. Select **Load unpacked**.
-4. Choose `dist/chrome`.
+4. Choose `dist/google` (or `dist/chrome`).
 
 ### Firefox
 
@@ -179,7 +187,7 @@ npm run format
 
 ## Build Release Packages
 
-Build Chrome and Firefox together:
+Build Google Chrome and Firefox together:
 
 ```powershell
 .\scripts\build-extension.ps1 all
@@ -191,12 +199,14 @@ If Windows blocks local PowerShell scripts, use:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-extension.ps1 all
 ```
 
-Build only one browser with `chrome` or `firefox` in place of `all`.
+Build only one browser with `google`, `chrome`, or `firefox` in place of `all`.
+The `google` target creates a Chrome-compatible build in `dist/google`.
 
 The build creates clean unpacked folders and store-ready ZIP archives:
 
 | Output                          | Purpose                            |
 | ------------------------------- | ---------------------------------- |
+| `dist/google/`                  | Load unpacked in Google Chrome     |
 | `dist/chrome/`                  | Load unpacked in Chromium browsers |
 | `dist/firefox/`                 | Load temporarily in Firefox        |
 | `dist/MindFulCloud-chrome.zip`  | Chrome Web Store release archive   |
@@ -217,8 +227,6 @@ MindFulCloud/
 |   `-- settings.js         Defaults, validation, and migration
 |-- styles/
 |   |-- pinterest/
-|   |-- reddit/
-|   |-- twitter/
 |   `-- youtube/
 |-- test/                   Node test suite
 |-- content.js              Site detection and class application
@@ -282,7 +290,7 @@ Run `npm run test:popup` to check the popup in a locally installed Chromium
 browser (Edge or Chrome on Windows; set `BROWSER_PATH` for another location).
 The checks use mocked extension APIs and verify presets, page rules, pause
 behavior, temporary reveals, saving failures, keyboard interaction, and narrow
-layouts. The same command checks representative YouTube, X, and Reddit DOM
-fixtures, including player sizing, playlist restoration, and disabling styles.
+layouts. The same command checks representative YouTube DOM fixtures, including
+player sizing, playlist restoration, and disabling styles.
 Light and dark screenshots are written to `dist/popup-check/`. These
 checks do not verify selectors against live platform pages.

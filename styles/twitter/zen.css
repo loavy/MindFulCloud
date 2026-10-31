@@ -1,7 +1,0 @@
-/* A quiet, narrow timeline; essential navigation remains available. */
-html.mindful-twitter.tw-zen {
-  --mfc-x-width: 600px;
-}
-html.mindful-twitter.tw-zen article[data-testid="tweet"] {
-  padding-block: 22px !important;
-}

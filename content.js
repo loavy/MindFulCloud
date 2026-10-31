@@ -15,9 +15,54 @@ const temporaryReveals = new Set();
 
 let activeSettings = settingsHelper.getDefaultSettings();
 let activeUrl = location.href;
+let appliedSettingsKey = "";
+let settingsRevision = 0;
+let preferencesLoaded = false;
+let startupFullSnapshot = false;
+const startupStorageChanges = new Map();
+let startupDeadline = null;
+
+function revealStartupPage() {
+  clearTimeout(startupDeadline);
+  html.classList.remove("mfc-loading-preferences");
+}
+
+// Hold only the first paint while local preferences arrive; always fail open.
+if (
+  document.readyState === "loading" &&
+  settingsHelper.getCurrentSite(location.hostname)
+) {
+  html.classList.add("mfc-loading-preferences");
+  startupDeadline = setTimeout(revealStartupPage, 120);
+}
 let observedWatchFlexy = null;
 let playlistLayoutObserver = null;
 let playlistLayoutTimer = null;
+let ambientPlayer = null;
+let ambientHost = null;
+let ambientVideo = null;
+let ambientLayer = null;
+let ambientCanvas = null;
+let ambientContext = null;
+let ambientSampleCanvas = null;
+let ambientSampleContext = null;
+let ambientPaintedSoftness = -1;
+let ambientBuffering = false;
+let ambientPlayerObserver = null;
+let ambientResizeObserver = null;
+let ambientFrame = 0;
+let ambientLastDraw = 0;
+let ambientSettleUntil = 0;
+// Keep only the latest tiny texture in this tab's memory, never in storage.
+let ambientHomeCanvas = null;
+let ambientHomeSample = null;
+let observedMiniPlayer = null;
+let miniPlayerObserver = null;
+let ambientSyncTimer = null;
+let playerWatch = null;
+let playerWatchObserver = null;
+let sizedWatch = null;
+let sizedVideo = null;
 
 function storageGet(keys = null) {
   if (!storage) return Promise.resolve({});
@@ -34,8 +79,17 @@ function storageGet(keys = null) {
   });
 }
 
-function clearSiteClasses() {
-  html.classList.remove(...settingsHelper.SITE_CLASSES);
+function commitSiteClasses(classes) {
+  for (const name of settingsHelper.SITE_CLASSES) {
+    if (html.classList.contains(name) !== classes.has(name)) {
+      html.classList.toggle(name, classes.has(name));
+    }
+  }
+}
+
+function setStyleProperty(element, name, value) {
+  if (element.style.getPropertyValue(name) !== value)
+    element.style.setProperty(name, value);
 }
 
 function applyYouTubeColors(settings = {}) {
@@ -44,8 +98,346 @@ function applyYouTubeColors(settings = {}) {
   html.style.setProperty("--yt-videos-per-row", settings.videosPerRow || 4);
 }
 
-function addClassWhen(condition, className) {
-  if (condition) html.classList.add(className);
+function stopYouTubeAmbientFrames() {
+  if (ambientFrame) cancelAnimationFrame(ambientFrame);
+  ambientFrame = 0;
+}
+
+function stopYouTubeAmbientLight() {
+  stopYouTubeAmbientFrames();
+  ambientPlayerObserver?.disconnect();
+  ambientPlayerObserver = null;
+  ambientResizeObserver?.disconnect();
+  ambientResizeObserver = null;
+  for (const event of ["playing", "pause", "seeked", "loadeddata"]) {
+    ambientVideo?.removeEventListener(event, refreshYouTubeAmbientFrame);
+  }
+  ambientVideo?.removeEventListener("waiting", suspendYouTubeAmbientFrames);
+  ambientVideo?.removeEventListener("seeking", suspendYouTubeAmbientFrames);
+  ambientVideo?.removeEventListener("emptied", resetYouTubeAmbientFrame);
+  ambientVideo?.removeEventListener("ended", hideYouTubeAmbientOnEnd);
+  ambientLayer?.remove();
+  ambientPlayer = null;
+  ambientHost = null;
+  ambientVideo = null;
+  ambientLayer = null;
+  ambientCanvas = null;
+  ambientContext = null;
+  ambientSampleCanvas = null;
+  ambientSampleContext = null;
+  ambientPaintedSoftness = -1;
+  ambientBuffering = false;
+  ambientLastDraw = 0;
+  ambientSettleUntil = 0;
+}
+
+function isYouTubeAmbientFullscreen(player = ambientPlayer) {
+  return Boolean(
+    player?.matches(":fullscreen, .ytp-fullscreen") ||
+      player?.closest("ytd-watch-flexy[fullscreen]"),
+  );
+}
+
+function canRenderYouTubeAmbientLight() {
+  return Boolean(
+    ambientVideo?.isConnected &&
+      !ambientBuffering &&
+      !document.hidden &&
+      (html.classList.contains("yt-page-watch") ||
+        (html.classList.contains("yt-page-home") &&
+          html.classList.contains("yt-ambient-home-enabled"))) &&
+      html.classList.contains("yt-ambient-enabled") &&
+      (!isYouTubeAmbientFullscreen() ||
+        html.classList.contains("yt-ambient-fullscreen-enabled")),
+  );
+}
+
+function updateYouTubeAmbientGeometry() {
+  if (!ambientLayer || !ambientVideo) return;
+  // In fullscreen, light fills only the bars around the actual video picture.
+  // Clip a rectangular hole out of the backdrop so it never tints the video.
+  if (isYouTubeAmbientFullscreen()) {
+    const rect = ambientPlayer.getBoundingClientRect();
+    const ratio = ambientVideo.videoWidth / ambientVideo.videoHeight || 16 / 9;
+    const width = Math.min(rect.width, rect.height * ratio);
+    const height = Math.min(rect.height, rect.width / ratio);
+    const x = (rect.width - width) / 2;
+    const y = (rect.height - height) / 2;
+    ambientLayer.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x}px ${y}px, ${x}px ${y + height}px, ${x + width}px ${y + height}px, ${x + width}px ${y}px, ${x}px ${y}px)`;
+  } else {
+    ambientLayer.style.removeProperty("clip-path");
+  }
+}
+
+function hideYouTubeAmbientOnEnd() {
+  stopYouTubeAmbientFrames();
+  ambientLayer?.classList.remove("is-ready");
+}
+
+function resetYouTubeAmbientFrame() {
+  suspendYouTubeAmbientFrames();
+  ambientLastDraw = 0;
+  ambientLayer?.classList.remove("is-ready");
+}
+
+function suspendYouTubeAmbientFrames() {
+  ambientBuffering = true;
+  stopYouTubeAmbientFrames();
+}
+
+function paintYouTubeAmbientTexture() {
+  if (!ambientContext || !ambientSampleCanvas) return;
+  const softness = activeSettings.youtube.ambientSoftness;
+  ambientContext.filter = `blur(${2 + softness * 0.14}px)`;
+  // Blur this 192 x 108 texture before enlarging it. Padding prevents dark seams.
+  ambientContext.drawImage(ambientSampleCanvas, -48, -27, 288, 162);
+  ambientContext.filter = "none";
+  ambientPaintedSoftness = softness;
+}
+
+function drawYouTubeAmbientFrame(now = performance.now()) {
+  if (!canRenderYouTubeAmbientLight() || !ambientContext || !ambientSampleContext) return;
+  if (ambientVideo.ended || ambientVideo.readyState < 2) return;
+  if (now - ambientLastDraw < 50) return;
+  try {
+    // A tiny texture removes recognizable scene detail before the CSS blur.
+    // Blend over the previous texture for a stable light response at scene cuts.
+    const elapsed = ambientLastDraw ? now - ambientLastDraw : 0;
+    ambientSampleContext.globalAlpha = ambientLastDraw
+      ? 1 - Math.exp(-Math.min(elapsed, 100) / 450)
+      : 1;
+    ambientSampleContext.drawImage(ambientVideo, 0, 0, 48, 27);
+    paintYouTubeAmbientTexture();
+    if (!ambientLayer.classList.contains("is-ready"))
+      ambientLayer.classList.add("is-ready");
+    ambientHomeCanvas = ambientCanvas;
+    ambientHomeSample = ambientSampleCanvas;
+    ambientLastDraw = now;
+  } catch {
+    // Unsupported/protected video should leave the page's normal backdrop intact.
+    ambientLayer.classList.remove("is-ready");
+  } finally {
+    ambientSampleContext.globalAlpha = 1;
+  }
+}
+
+function startYouTubeAmbientFrames() {
+  if (ambientFrame || !canRenderYouTubeAmbientLight() || ambientVideo.readyState < 2)
+    return;
+  const render = (now) => {
+    ambientFrame = 0;
+    if (!canRenderYouTubeAmbientLight()) return;
+    drawYouTubeAmbientFrame(now);
+    if (!ambientVideo.ended && (!ambientVideo.paused || now < ambientSettleUntil)) {
+      ambientFrame = requestAnimationFrame(render);
+    }
+  };
+  ambientFrame = requestAnimationFrame(render);
+}
+
+function refreshYouTubeAmbientFrame(event) {
+  if (["playing", "loadeddata", "seeked"].includes(event?.type)) ambientBuffering = false;
+  if (ambientVideo?.paused) stopYouTubeAmbientFrames();
+  if (
+    ambientSampleCanvas &&
+    ambientPaintedSoftness !== activeSettings.youtube.ambientSoftness
+  ) {
+    paintYouTubeAmbientTexture();
+  }
+  ambientSettleUntil = performance.now() + 1800;
+  updateYouTubePlayerSize();
+  updateYouTubeAmbientGeometry();
+  startYouTubeAmbientFrames();
+}
+
+function mountYouTubeAmbientLayer(host, fullscreen, canvas = null) {
+  document.getElementById("mfc-ambient-light-layer")?.remove();
+  ambientLayer = document.createElement("div");
+  ambientLayer.id = "mfc-ambient-light-layer";
+  ambientLayer.className = fullscreen ? "is-fullscreen-background" : "is-page-background";
+  ambientLayer.setAttribute("aria-hidden", "true");
+  ambientCanvas = canvas || document.createElement("canvas");
+  if (!canvas) {
+    ambientCanvas.width = 192;
+    ambientCanvas.height = 108;
+  }
+  ambientContext = ambientCanvas.getContext("2d", { alpha: false });
+  ambientSampleCanvas = canvas ? ambientHomeSample : document.createElement("canvas");
+  if (!canvas) {
+    ambientSampleCanvas.width = 48;
+    ambientSampleCanvas.height = 27;
+  }
+  ambientSampleContext = ambientSampleCanvas?.getContext("2d", { alpha: false });
+  if (canvas) paintYouTubeAmbientTexture();
+  ambientLayer.append(ambientCanvas);
+  host.append(ambientLayer);
+}
+
+function syncYouTubeAmbientLight() {
+  const home =
+    html.classList.contains("yt-page-home") &&
+    html.classList.contains("yt-ambient-home-enabled");
+  const enabled =
+    html.classList.contains("yt-ambient-enabled") &&
+    (html.classList.contains("yt-page-watch") || home);
+  const miniPlayer = enabled && home ? document.querySelector("ytd-miniplayer") : null;
+  if (observedMiniPlayer !== miniPlayer) {
+    miniPlayerObserver?.disconnect();
+    observedMiniPlayer = miniPlayer;
+    if (miniPlayer) {
+      miniPlayerObserver = new MutationObserver(() => scheduleYouTubePlayerSync(2));
+      miniPlayerObserver.observe(miniPlayer, {
+        attributes: true,
+        attributeFilter: ["active", "hidden", "class", "style"],
+        childList: true,
+        subtree: true,
+      });
+    }
+  }
+  const miniRect = miniPlayer?.getBoundingClientRect();
+  const visibleMiniPlayer =
+    !miniPlayer?.hidden &&
+    miniRect?.width > 0 &&
+    miniRect?.height > 0 &&
+    getComputedStyle(miniPlayer).visibility !== "hidden";
+  const player = enabled
+    ? home
+      ? visibleMiniPlayer
+        ? miniPlayer.querySelector("#movie_player")
+        : null
+      : document.querySelector("ytd-watch-flexy #movie_player")
+    : null;
+  const video = player?.querySelector("video.html5-main-video");
+  if (enabled && home && !video) {
+    // YouTube normally pauses/removes the player when returning to Home.
+    // Reuse its last texture without retaining a video or running a draw loop.
+    if (ambientVideo || !ambientLayer?.isConnected) {
+      stopYouTubeAmbientLight();
+      if (ambientHomeCanvas) {
+        ambientHost = html;
+        mountYouTubeAmbientLayer(html, false, ambientHomeCanvas);
+        ambientLayer.classList.add("is-ready");
+      }
+    }
+    if (ambientPaintedSoftness !== activeSettings.youtube.ambientSoftness)
+      paintYouTubeAmbientTexture();
+    return Boolean(miniPlayer);
+  }
+  const fullscreen = isYouTubeAmbientFullscreen(player);
+  const host = fullscreen ? player : html;
+  if (
+    !player ||
+    !video ||
+    (fullscreen && !html.classList.contains("yt-ambient-fullscreen-enabled"))
+  ) {
+    stopYouTubeAmbientLight();
+    return !enabled || Boolean(player);
+  }
+  if (
+    player === ambientPlayer &&
+    host === ambientHost &&
+    video === ambientVideo &&
+    ambientLayer?.isConnected
+  ) {
+    refreshYouTubeAmbientFrame();
+    return true;
+  }
+  stopYouTubeAmbientLight();
+  ambientPlayer = player;
+  ambientHost = host;
+  ambientVideo = video;
+  ambientBuffering = video.readyState < 2;
+  mountYouTubeAmbientLayer(host, fullscreen);
+  for (const event of ["playing", "pause", "seeked", "loadeddata"]) {
+    video.addEventListener(event, refreshYouTubeAmbientFrame);
+  }
+  video.addEventListener("waiting", suspendYouTubeAmbientFrames);
+  video.addEventListener("seeking", suspendYouTubeAmbientFrames);
+  video.addEventListener("emptied", resetYouTubeAmbientFrame);
+  video.addEventListener("ended", hideYouTubeAmbientOnEnd);
+  ambientPlayerObserver = new MutationObserver((mutations) => {
+    if (
+      player.querySelector("video.html5-main-video") !== ambientVideo ||
+      mutations.some(
+        (mutation) => mutation.type === "attributes" && mutation.target === player,
+      )
+    ) {
+      scheduleYouTubePlayerSync();
+    }
+  });
+  ambientPlayerObserver.observe(player, {
+    attributes: true,
+    attributeFilter: ["class"],
+    childList: true,
+    subtree: true,
+  });
+  ambientResizeObserver = new ResizeObserver(updateYouTubeAmbientGeometry);
+  ambientResizeObserver.observe(player);
+  refreshYouTubeAmbientFrame();
+  return true;
+}
+
+function updateYouTubePlayerSize() {
+  const watch = document.querySelector("ytd-watch-flexy");
+  const enabled =
+    html.classList.contains("yt-page-watch") &&
+    html.classList.contains("yt-auto-resize") &&
+    html.classList.contains("yt-hide-rec") &&
+    !watch?.hasAttribute("theater") &&
+    !isYouTubeAmbientFullscreen(watch?.querySelector("#movie_player"));
+  if (sizedWatch && (sizedWatch !== watch || !enabled)) {
+    sizedWatch.style.removeProperty("--mfc-player-width");
+    sizedWatch.style.removeProperty("--mfc-player-ratio");
+    sizedWatch = null;
+  }
+  if (!enabled || !watch) return;
+  const video = watch.querySelector("video.html5-main-video");
+  const ratio = Math.min(
+    21 / 9,
+    Math.max(9 / 16, video?.videoWidth / video?.videoHeight || 16 / 9),
+  );
+  // Let CSS resolve the viewport constraint without a synchronous layout read.
+  const width = `min(${activeSettings.youtube.playerMaxWidth}px, calc(max(160px, calc(100vh - 222px - var(--mfc-player-top-spacing, 24px))) * ${ratio}))`;
+  setStyleProperty(watch, "--mfc-player-width", width);
+  setStyleProperty(watch, "--mfc-player-ratio", String(ratio));
+  sizedWatch = watch;
+}
+
+function scheduleYouTubePlayerSync(attempts = 20) {
+  clearTimeout(ambientSyncTimer);
+  if (settingsHelper.getCurrentSite(location.hostname) !== "youtube") return;
+  let remaining = typeof attempts === "number" ? attempts : 20;
+  const sync = () => {
+    updateYouTubePlayerSize();
+    const watch = document.querySelector("ytd-watch-flexy");
+    if (watch !== playerWatch) {
+      playerWatchObserver?.disconnect();
+      playerWatch = watch;
+      if (watch) {
+        playerWatchObserver = new MutationObserver(() => scheduleYouTubePlayerSync(2));
+        playerWatchObserver.observe(watch, {
+          attributes: true,
+          attributeFilter: ["theater", "fullscreen", "video-id", "is-two-columns_"],
+        });
+      }
+    }
+    const video = watch?.querySelector("video.html5-main-video");
+    if (video !== sizedVideo) {
+      sizedVideo?.removeEventListener("loadedmetadata", scheduleYouTubePlayerSync);
+      sizedVideo?.removeEventListener("resize", scheduleYouTubePlayerSync);
+      sizedVideo = video;
+      sizedVideo?.addEventListener("loadedmetadata", scheduleYouTubePlayerSync);
+      sizedVideo?.addEventListener("resize", scheduleYouTubePlayerSync);
+    }
+    const settled = syncYouTubeAmbientLight();
+    if (
+      (!settled || (html.classList.contains("yt-page-watch") && !video)) &&
+      --remaining > 0
+    ) {
+      ambientSyncTimer = setTimeout(sync, 150);
+    }
+  };
+  ambientSyncTimer = setTimeout(sync, 0);
 }
 
 function containsYouTubePlaylistPanel(node) {
@@ -101,7 +493,7 @@ function syncYouTubePlaylistPlacement() {
     "ytd-playlist-panel-renderer, yt-playlist-panel-renderer",
   );
   const playlistPanel = playlistRenderer?.closest("#playlist") || playlistRenderer;
-  if (!playlistPanel) return false;
+  if (!playlistPanel) return true;
 
   const below = watchFlexy.querySelector("#below");
   const secondaryInner = watchFlexy.querySelector("#secondary-inner");
@@ -210,72 +602,82 @@ function scheduleYouTubePlaylistPlacement(attempts = 20) {
 function applySettings(settings = {}) {
   const normalized = settingsHelper.normalizeSettings(settings);
   const site = settingsHelper.getCurrentSite(location.hostname);
+  const page = settingsHelper.getYouTubePageType(location.href);
   const paused = normalized.pausedSites?.[location.hostname];
-
+  const key = JSON.stringify([normalized, location.href, page, [...temporaryReveals]]);
   activeSettings = normalized;
-  clearSiteClasses();
+  if (key === appliedSettingsKey) return;
+  appliedSettingsKey = key;
+  const classes = new Set();
+  const addClassWhen = (condition, name) => {
+    if (condition) classes.add(name);
+  };
 
-  if (!normalized.enabled || !site || paused) {
-    scheduleYouTubePlaylistPlacement();
-    return;
-  }
-
-  if (normalized.hidePromotedContent) {
-    html.classList.add("hide-promoted-content");
-  }
-
-  if (site === "youtube" && normalized.youtube.enabled) {
-    const page = settingsHelper.getYouTubePageType(location.href);
-    const pageSettings = normalized.youtube.pages[page];
-    const safeMode = normalized.youtube.safeMode;
-
-    html.classList.add(
-      safeMode ? "mindful-youtube-safe" : "mindful-youtube",
-      `yt-page-${page}`,
-    );
-    addClassWhen(
-      pageSettings.hideRecommendations && !temporaryReveals.has("recommendations"),
-      "yt-hide-rec",
-    );
-    addClassWhen(
-      pageSettings.hidePlaylists && !temporaryReveals.has("playlists"),
-      "yt-hide-playlists",
-    );
-    addClassWhen(
-      pageSettings.hideComments && !temporaryReveals.has("comments"),
-      "yt-hide-comments",
-    );
-    addClassWhen(
-      pageSettings.hideShorts && !temporaryReveals.has("shorts"),
-      "yt-hide-shorts",
-    );
-
-    if (!safeMode) {
-      addClassWhen(normalized.youtube.floatingSidebar, "yt-float-menu");
-      applyYouTubeColors(normalized.youtube);
+  if (normalized.enabled && site && !paused) {
+    addClassWhen(normalized.hidePromotedContent, "hide-promoted-content");
+    if (site === "youtube" && normalized.youtube.enabled) {
+      const pageSettings = normalized.youtube.pages[page];
+      const safeMode = normalized.youtube.safeMode;
+      classes.add(safeMode ? "mindful-youtube-safe" : "mindful-youtube");
+      classes.add(`yt-page-${page}`);
+      addClassWhen(
+        pageSettings.hideRecommendations && !temporaryReveals.has("recommendations"),
+        "yt-hide-rec",
+      );
+      addClassWhen(
+        pageSettings.hidePlaylists && !temporaryReveals.has("playlists"),
+        "yt-hide-playlists",
+      );
+      addClassWhen(
+        pageSettings.hideComments && !temporaryReveals.has("comments"),
+        "yt-hide-comments",
+      );
+      addClassWhen(
+        pageSettings.hideShorts && !temporaryReveals.has("shorts"),
+        "yt-hide-shorts",
+      );
+      if (!safeMode) {
+        addClassWhen(normalized.youtube.floatingSidebar, "yt-float-menu");
+        addClassWhen(normalized.youtube.autoResizeVideo, "yt-auto-resize");
+        applyYouTubeColors(normalized.youtube);
+      }
+      addClassWhen(normalized.youtube.ambientLight, "yt-ambient-enabled");
+      addClassWhen(
+        normalized.youtube.ambientLightFullscreen,
+        "yt-ambient-fullscreen-enabled",
+      );
+      addClassWhen(normalized.youtube.ambientLightHome, "yt-ambient-home-enabled");
+    }
+    if (site === "pinterest" && normalized.pinterest.enabled) {
+      classes.add("mindful-pinterest");
+      addClassWhen(normalized.pinterest.mode === "minimal", "pt-minimal");
+      addClassWhen(normalized.pinterest.mode === "dark", "pt-dark");
     }
   }
 
-  if (site === "reddit" && normalized.reddit.enabled) {
-    html.classList.add("mindful-reddit");
-    addClassWhen(normalized.reddit.mode === "minimal", "rd-minimal");
-    addClassWhen(normalized.reddit.mode === "compact", "rd-compact");
-    addClassWhen(normalized.reddit.mode === "focus", "rd-focus");
+  setStyleProperty(
+    html,
+    "--mfc-ambient-opacity",
+    String(normalized.youtube.ambientIntensity / 100),
+  );
+  setStyleProperty(
+    html,
+    "--mfc-player-max-width",
+    `${normalized.youtube.playerMaxWidth}px`,
+  );
+  setStyleProperty(
+    html,
+    "--mfc-player-top-spacing",
+    `${normalized.youtube.playerTopSpacing}px`,
+  );
+  commitSiteClasses(classes);
+  if (!classes.has("yt-ambient-enabled")) {
+    stopYouTubeAmbientLight();
+    miniPlayerObserver?.disconnect();
+    observedMiniPlayer = null;
   }
-
-  if (site === "twitter" && normalized.twitter.enabled) {
-    html.classList.add("mindful-twitter");
-    addClassWhen(normalized.twitter.mode === "focus", "tw-focus");
-    addClassWhen(normalized.twitter.mode === "minimal", "tw-minimal");
-    addClassWhen(normalized.twitter.mode === "zen", "tw-zen");
-  }
-
-  if (site === "pinterest" && normalized.pinterest.enabled) {
-    html.classList.add("mindful-pinterest");
-    addClassWhen(normalized.pinterest.mode === "minimal", "pt-minimal");
-    addClassWhen(normalized.pinterest.mode === "dark", "pt-dark");
-  }
-
+  updateYouTubePlayerSize();
+  scheduleYouTubePlayerSync();
   scheduleYouTubePlaylistPlacement();
 }
 
@@ -290,13 +692,30 @@ async function loadSettings() {
 }
 
 async function init() {
-  const settings = await loadSettings();
-  requestAnimationFrame(() => applySettings(settings));
+  const revision = settingsRevision;
+  try {
+    const settings = await loadSettings();
+    if (revision === settingsRevision) applySettings(settings);
+    else if (!startupFullSnapshot) {
+      for (const [name, value] of startupStorageChanges) {
+        if (value === undefined) delete settings[name];
+        else settings[name] = value;
+      }
+      applySettings(settings);
+    }
+  } finally {
+    preferencesLoaded = true;
+    startupStorageChanges.clear();
+    revealStartupPage();
+  }
 }
 
 runtime?.onMessage?.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "UPDATE_SETTINGS") {
+    if (!preferencesLoaded) startupFullSnapshot = true;
+    settingsRevision += 1;
     applySettings(msg.settings || {});
+    revealStartupPage();
   }
 
   if (
@@ -317,8 +736,21 @@ runtime?.onMessage?.addListener((msg, _sender, sendResponse) => {
   }
 });
 
-storageChanges?.addListener((_changes, areaName) => {
-  if (areaName === "local") init();
+storageChanges?.addListener((changes, areaName) => {
+  if (areaName !== "local") return;
+  const next = { ...activeSettings };
+  let changed = false;
+  for (const name of Object.keys(settingsHelper.getDefaultSettings())) {
+    if (!Object.prototype.hasOwnProperty.call(changes, name)) continue;
+    if (!preferencesLoaded) startupStorageChanges.set(name, changes[name].newValue);
+    if (changes[name].newValue === undefined) delete next[name];
+    else next[name] = changes[name].newValue;
+    changed = true;
+  }
+  if (!changed) return;
+  settingsRevision += 1;
+  applySettings(next);
+  revealStartupPage();
 });
 
 function watchYouTubeNavigation() {
@@ -329,13 +761,31 @@ function watchYouTubeNavigation() {
     applySettings(activeSettings);
   };
 
-  document.addEventListener("yt-navigate-finish", handleNavigation);
-  document.addEventListener("yt-page-data-updated", () =>
-    scheduleYouTubePlaylistPlacement(),
-  );
+  document.addEventListener("yt-navigate-start", () => {
+    stopYouTubeAmbientFrames();
+    queueMicrotask(handleNavigation);
+  });
+  document.addEventListener("yt-navigate-finish", () => {
+    handleNavigation();
+    scheduleYouTubePlayerSync(3);
+    scheduleYouTubePlaylistPlacement(3);
+  });
+  document.addEventListener("fullscreenchange", () => scheduleYouTubePlayerSync());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopYouTubeAmbientFrames();
+    else refreshYouTubeAmbientFrame();
+  });
+  document.addEventListener("yt-page-data-updated", () => {
+    handleNavigation();
+    scheduleYouTubePlayerSync();
+    scheduleYouTubePlaylistPlacement();
+  });
   window.addEventListener("popstate", handleNavigation);
   window.addEventListener("hashchange", handleNavigation);
-  window.addEventListener("resize", () => scheduleYouTubePlaylistPlacement(10));
+  window.addEventListener("resize", () => {
+    scheduleYouTubePlayerSync(3);
+    scheduleYouTubePlaylistPlacement(10);
+  });
 }
 
 init();

@@ -22,12 +22,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     hidePromotedContent: document.getElementById("hidePromotedContent"),
     masterEnabled: document.getElementById("masterEnabled"),
     ptMode: document.getElementById("ptMode"),
-    rdMode: document.getElementById("rdMode"),
     resetSettings: document.getElementById("resetSettings"),
     siteLabel: document.getElementById("siteLabel"),
     sitePaused: document.getElementById("sitePaused"),
     statusMessage: document.getElementById("statusMessage"),
-    twMode: document.getElementById("twMode"),
+    ytAutoResizeVideo: document.getElementById("ytAutoResizeVideo"),
+    ytPlayerMaxWidth: document.getElementById("ytPlayerMaxWidth"),
+    ytPlayerTopSpacing: document.getElementById("ytPlayerTopSpacing"),
+    ytPlayerTopSpacingValue: document.getElementById("ytPlayerTopSpacingValue"),
+    ytResizeHint: document.getElementById("ytResizeHint"),
+    ytAmbientIntensity: document.getElementById("ytAmbientIntensity"),
+    ytAmbientIntensityValue: document.getElementById("ytAmbientIntensityValue"),
+    ytAmbientSoftness: document.getElementById("ytAmbientSoftness"),
+    ytAmbientSoftnessValue: document.getElementById("ytAmbientSoftnessValue"),
+    ytAmbientLight: document.getElementById("ytAmbientLight"),
+    ytAmbientLightFullscreen: document.getElementById("ytAmbientLightFullscreen"),
+    ytAmbientLightHome: document.getElementById("ytAmbientLightHome"),
     ytHideComments: document.getElementById("ytHideComments"),
     ytHidePlaylists: document.getElementById("ytHidePlaylists"),
     ytHideRec: document.getElementById("ytHideRec"),
@@ -135,7 +145,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const snapshot = settingsHelper.normalizeSettings(settings);
     const revision = ++saveRevision;
     updateUI(snapshot);
-    elements.saveState.textContent = "Saving?";
+    elements.saveState.textContent = "Saving...";
     elements.saveState.dataset.state = "saving";
     saveQueue = saveQueue.then(async () => {
       try {
@@ -247,12 +257,28 @@ document.addEventListener("DOMContentLoaded", async () => {
       elements.ytProgressHex,
       elements.ytScrubberColor,
       elements.ytScrubberHex,
+      elements.ytAutoResizeVideo,
+      elements.ytPlayerTopSpacing,
     ];
 
     youtubeCard.classList.toggle("safe-mode", safeMode);
     layoutInputs.forEach((input) => {
       input.disabled = safeMode;
     });
+    elements.ytPlayerMaxWidth.disabled = safeMode || !elements.ytAutoResizeVideo.checked;
+    const ambientDisabled = !elements.ytAmbientLight.checked;
+    elements.ytAmbientIntensity.disabled = ambientDisabled;
+    elements.ytAmbientSoftness.disabled = ambientDisabled;
+    elements.ytAmbientLightFullscreen.disabled = ambientDisabled;
+    elements.ytAmbientLightHome.disabled = ambientDisabled;
+    document
+      .getElementById("ambientOptions")
+      .classList.toggle("is-disabled", ambientDisabled);
+    elements.ytResizeHint.textContent = safeMode
+      ? "Turn off compatibility mode in Appearance to adjust the layout."
+      : !youtubePageDraft.watch.hideRecommendations
+        ? "Hide Watch recommendations in Focus rules to use automatic sizing."
+        : "Fits the window with space for the video title and controls.";
   }
 
   function updateShowOnceControls() {
@@ -370,8 +396,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       : "Your preferences are active on this site.";
     const siteNames = {
       pinterest: "Pinterest",
-      reddit: "Reddit",
-      twitter: "Twitter / X",
       youtube: "YouTube",
     };
     elements.siteLabel.textContent = !currentSettings.enabled
@@ -408,22 +432,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (name === "calm") {
       applyYouTubeMode("calm");
-      elements.rdMode.value = "minimal";
-      elements.twMode.value = "zen";
       elements.ptMode.value = "minimal";
     }
 
     if (name === "focus") {
       applyYouTubeMode("focus");
-      elements.rdMode.value = "compact";
-      elements.twMode.value = "focus";
       elements.ptMode.value = "dark";
     }
 
     if (name === "deep-focus") {
       applyYouTubeMode("deep-focus");
-      elements.rdMode.value = "focus";
-      elements.twMode.value = "zen";
       elements.ptMode.value = "dark";
     }
   }
@@ -448,19 +466,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         hideComments: watchPage.hideComments,
         hideShorts: watchPage.hideShorts,
         safeMode: elements.ytSafeMode.checked,
+        ambientLight: elements.ytAmbientLight.checked,
+        ambientLightFullscreen: elements.ytAmbientLightFullscreen.checked,
+        ambientLightHome: elements.ytAmbientLightHome.checked,
+        autoResizeVideo: elements.ytAutoResizeVideo.checked,
+        playerMaxWidth: Number(elements.ytPlayerMaxWidth.value),
+        playerTopSpacing: Number(elements.ytPlayerTopSpacing.value),
+        ambientIntensity: Number(elements.ytAmbientIntensity.value),
+        ambientSoftness: Number(elements.ytAmbientSoftness.value),
         pages: settingsHelper.clone(youtubePageDraft),
         floatingSidebar: elements.ytHamburger.checked,
         videosPerRow: Number(elements.ytVideosPerRow.value),
         progressColor: elements.ytProgressHex.value,
         scrubberColor: elements.ytScrubberHex.value,
-      },
-      reddit: {
-        enabled: true,
-        mode: elements.rdMode.value,
-      },
-      twitter: {
-        enabled: true,
-        mode: elements.twMode.value,
       },
       pinterest: {
         enabled: true,
@@ -485,14 +503,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     elements.hidePromotedContent.checked = visibleSettings.hidePromotedContent;
     elements.ytMode.value = visibleSettings.youtube.mode;
     elements.ytSafeMode.checked = visibleSettings.youtube.safeMode;
+    elements.ytAmbientLight.checked = visibleSettings.youtube.ambientLight;
+    elements.ytAmbientLightFullscreen.checked =
+      visibleSettings.youtube.ambientLightFullscreen;
+    elements.ytAmbientLightHome.checked = visibleSettings.youtube.ambientLightHome;
+    elements.ytAutoResizeVideo.checked = visibleSettings.youtube.autoResizeVideo;
+    elements.ytPlayerMaxWidth.value = String(visibleSettings.youtube.playerMaxWidth);
+    if (!elements.ytPlayerMaxWidth.value) {
+      const width = visibleSettings.youtube.playerMaxWidth;
+      elements.ytPlayerMaxWidth.add(new Option(`${width} px`, String(width)));
+      elements.ytPlayerMaxWidth.value = String(width);
+    }
+    elements.ytPlayerTopSpacing.value = visibleSettings.youtube.playerTopSpacing;
+    elements.ytAmbientIntensity.value = visibleSettings.youtube.ambientIntensity;
+    elements.ytAmbientSoftness.value = visibleSettings.youtube.ambientSoftness;
+    updateRangeOutputs();
     youtubePageDraft = settingsHelper.clone(visibleSettings.youtube.pages);
     loadYouTubePage(
       selectedYouTubePage || currentYouTubePage || elements.ytPageScope.value,
     );
     elements.ytHamburger.checked = visibleSettings.youtube.floatingSidebar;
     elements.ytVideosPerRow.value = visibleSettings.youtube.videosPerRow;
-    elements.rdMode.value = visibleSettings.reddit.mode;
-    elements.twMode.value = visibleSettings.twitter.mode;
     elements.ptMode.value = visibleSettings.pinterest.mode;
     syncColorPair(
       elements.ytProgressColor,
@@ -514,9 +545,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const descriptions = {
       custom: "Your own balance, fine-tuned below.",
       calm: "Keep your home feed. Clear away Shorts and video suggestions.",
-      focus: "Hide YouTube feeds and comments. Simplify your other platforms.",
-      "deep-focus":
-        "Focus settings, with a floating YouTube sidebar and quieter social feeds.",
+      focus: "Hide distracting YouTube feeds and comments.",
+      "deep-focus": "Focus settings, with a floating YouTube sidebar.",
     };
     elements.presetBadge.textContent = presetNames[visibleSettings.preset];
     elements.presetDescription.textContent = descriptions[visibleSettings.preset];
@@ -527,20 +557,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       );
     });
     const modeDescriptions = {
-      reddit: {
-        custom: "Keep Reddit's native layout with your general preferences.",
-        minimal:
-          "A spacious, centered feed with softer post cards and fewer sidebar distractions.",
-        compact: "Less space between posts, with the sidebar tucked away.",
-        focus:
-          "A comfortable reading column with quieter cards and the right sidebar hidden.",
-      },
-      twitter: {
-        custom: "Keep the original timeline with your general preferences.",
-        minimal: "A centered timeline with trends and follow suggestions tucked away.",
-        focus: "A wider reading column, softer post separators, and room to breathe.",
-        zen: "A narrower reading column with a quiet feed and navigation still within reach.",
-      },
       pinterest: {
         minimal: "A light canvas, rounded pins, and fewer suggestions.",
         dark: "A softer dark canvas for browsing your inspiration.",
@@ -564,7 +580,47 @@ document.addEventListener("DOMContentLoaded", async () => {
     await persistSettings(buildSettings(), message);
   }
 
+  function updateRangeOutputs() {
+    elements.ytPlayerTopSpacingValue.value = `${elements.ytPlayerTopSpacing.value} px`;
+    elements.ytAmbientIntensityValue.value = `${elements.ytAmbientIntensity.value}%`;
+    elements.ytAmbientSoftnessValue.value = `${elements.ytAmbientSoftness.value}%`;
+  }
+
+  function selectYouTubeTab(tab, focus = false) {
+    document.querySelectorAll("[data-youtube-tab]").forEach((button) => {
+      const selected = button === tab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
+    });
+    if (focus) tab.focus();
+  }
+
   function wireEvents() {
+    const tabs = [...document.querySelectorAll("[data-youtube-tab]")];
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => selectYouTubeTab(tab));
+      tab.addEventListener("keydown", (event) => {
+        const next =
+          event.key === "ArrowRight"
+            ? (index + 1) % tabs.length
+            : event.key === "ArrowLeft"
+              ? (index + tabs.length - 1) % tabs.length
+              : event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? tabs.length - 1
+                  : -1;
+        if (next < 0) return;
+        event.preventDefault();
+        selectYouTubeTab(tabs[next], true);
+      });
+    });
+    [
+      elements.ytPlayerTopSpacing,
+      elements.ytAmbientIntensity,
+      elements.ytAmbientSoftness,
+    ].forEach((input) => input.addEventListener("input", updateRangeOutputs));
     document.querySelectorAll("[data-preset]").forEach((button) => {
       button.addEventListener("click", async () => {
         applyPreset(button.dataset.preset);
@@ -583,7 +639,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       await saveFromUi("Preset applied");
     });
 
-    [elements.rdMode, elements.twMode, elements.ptMode].forEach((select) => {
+    [elements.ptMode].forEach((select) => {
       select.addEventListener("change", async () => {
         setCustomPreset();
         await saveFromUi();
@@ -610,6 +666,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       elements.ytHideShorts,
       elements.ytHamburger,
       elements.ytSafeMode,
+      elements.ytAmbientLight,
+      elements.ytAmbientLightFullscreen,
+      elements.ytAmbientLightHome,
+      elements.ytAutoResizeVideo,
+      elements.ytPlayerMaxWidth,
+      elements.ytPlayerTopSpacing,
+      elements.ytAmbientIntensity,
+      elements.ytAmbientSoftness,
       elements.ytVideosPerRow,
     ].forEach((input) => {
       input.addEventListener("change", async () => {

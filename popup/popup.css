@@ -1,6 +1,6 @@
 ﻿:root {
   color-scheme: light;
-  --bg: #f6f7f2;
+  --bg: #f4f5f1;
   --surface: #ffffff;
   --surface-soft: #eef2e9;
   --text: #26382e;
@@ -25,8 +25,10 @@ html {
   background: var(--bg);
 }
 body {
-  width: 420px;
+  width: 440px;
   max-width: 100vw;
+  max-height: 600px;
+  overflow-y: auto;
   margin: 0;
   color: var(--text);
   background: var(--bg);
@@ -79,7 +81,7 @@ summary:focus-visible {
 .container {
   display: grid;
   gap: 12px;
-  padding: 0 20px 16px;
+  padding: 0 16px 16px;
 }
 .app-header {
   position: sticky;
@@ -90,8 +92,8 @@ summary:focus-visible {
   justify-content: space-between;
   gap: 12px;
   min-height: 68px;
-  margin: 0 -20px;
-  padding: 14px 20px;
+  margin: 0 -16px;
+  padding: 14px 16px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
@@ -209,7 +211,7 @@ summary:focus-visible {
 .current-site-copy > span {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 .current-site.unsupported,
@@ -316,12 +318,12 @@ summary:focus-visible {
   display: block;
 }
 .setting-copy strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 550;
 }
 .setting-copy small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
   margin-top: 3px;
 }
@@ -424,7 +426,7 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 13px;
+  padding: 13px 14px;
 }
 .site-card-header h2 {
   flex: 1;
@@ -439,7 +441,7 @@ button:disabled {
   border: 0;
   background: transparent;
   text-align: left;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 .site-card-toggle > span:nth-child(2) {
@@ -467,10 +469,6 @@ button:disabled {
   color: #c84941;
   background: #fcf0ec;
 }
-[data-site="reddit"] .platform-icon {
-  color: #bd603b;
-  background: #fcf2e9;
-}
 [data-site="pinterest"] .platform-icon {
   color: #b94756;
   background: #faf0f0;
@@ -492,7 +490,7 @@ button:disabled {
 }
 .site-card-body {
   border-top: 1px solid var(--border);
-  padding: 0 13px 12px;
+  padding: 0 14px 14px;
 }
 select,
 .hex-input,
@@ -697,6 +695,165 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) var(--bg);
 }
+.youtube-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 4px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.youtube-tabs button {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 4px;
+  min-width: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.youtube-tabs button[aria-selected="true"] {
+  color: var(--accent-text);
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
+}
+.youtube-tabs button:hover {
+  color: var(--text);
+}
+.youtube-panel {
+  min-width: 0;
+}
+.player-intro {
+  padding: 12px 0 6px;
+}
+.player-intro .section-kicker {
+  color: var(--accent);
+  letter-spacing: 1.2px;
+}
+.player-intro p {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+#playerPanel > .row {
+  min-height: 60px;
+  padding: 8px 0;
+}
+.setting-group {
+  display: grid;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.setting-group.is-disabled {
+  opacity: 0.5;
+}
+.compact-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.compact-field select {
+  max-width: 180px;
+  min-height: 32px;
+  background: var(--surface);
+}
+.range-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px 12px;
+  align-items: center;
+  font-size: 12px;
+}
+.range-field output {
+  min-width: 42px;
+  color: var(--accent-text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+input:disabled {
+  cursor: not-allowed;
+}
+.field-hint {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.fullscreen-row {
+  min-height: 38px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.fullscreen-row .setting-copy strong {
+  font-size: 12px;
+}
+.general-panel {
+  padding: 0 14px;
+}
+.general-panel[open] {
+  padding-bottom: 14px;
+}
+.preset-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.preset-summary::-webkit-details-marker {
+  display: none;
+}
+.preset-summary span:last-child {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+.preset-summary::after {
+  content: "+";
+  color: var(--accent);
+  font-size: 16px;
+}
+.general-panel[open] .preset-summary::after {
+  content: "-";
+}
+.advanced-settings {
+  margin-top: 8px;
+  border-top: 0;
+}
+.advanced-settings summary {
+  padding: 10px 0;
+  color: var(--accent-text);
+}
+.site-card.active {
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.025);
+}
+.switch .slider {
+  pointer-events: none;
+}
+.app-footer {
+  flex-wrap: wrap;
+  gap: 6px;
+}
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -721,9 +878,6 @@ body {
   [data-site="youtube"] .platform-icon,
   [data-site="pinterest"] .platform-icon {
     color: #ef9693;
-  }
-  [data-site="reddit"] .platform-icon {
-    color: #efb084;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -762,4 +916,28 @@ body {
   .site-card-toggle {
     gap: 6px;
   }
+}
+
+.size-options {
+  margin: 0 0 4px;
+}
+.size-options summary {
+  padding: 5px 0 8px;
+  color: var(--accent-text);
+  font-size: 11px;
+}
+.has-current-site .current-site-copy > span {
+  display: none;
+}
+.has-current-site .current-site {
+  padding-block: 10px;
+}
+.player-intro .section-kicker {
+  display: none;
+}
+.player-intro {
+  padding: 5px 0;
+}
+.player-intro p {
+  margin-top: 0;
 }

@@ -41,17 +41,17 @@
       safeMode: false,
       pages: YOUTUBE_PAGE_DEFAULTS,
       floatingSidebar: false,
+      ambientLight: true,
+      ambientLightFullscreen: false,
+      ambientLightHome: false,
+      autoResizeVideo: true,
+      playerMaxWidth: 1200,
+      playerTopSpacing: 24,
+      ambientIntensity: 60,
+      ambientSoftness: 80,
       videosPerRow: 4,
       progressColor: "#4cafef",
       scrubberColor: "#4cafef",
-    },
-    reddit: {
-      enabled: true,
-      mode: "minimal",
-    },
-    twitter: {
-      enabled: true,
-      mode: "zen",
     },
     pinterest: {
       enabled: true,
@@ -69,8 +69,6 @@
     "ytProgressColor",
     "ytScrubberColor",
     "focusTimer",
-    "rdMinimal",
-    "twFocus",
     "ptDark",
   ];
 
@@ -82,18 +80,14 @@
     "yt-hide-comments",
     "yt-hide-shorts",
     "yt-float-menu",
+    "yt-ambient-enabled",
+    "yt-ambient-fullscreen-enabled",
+    "yt-ambient-home-enabled",
+    "yt-auto-resize",
     "yt-page-home",
     "yt-page-watch",
     "yt-page-search",
     "yt-page-channel",
-    "mindful-reddit",
-    "rd-minimal",
-    "rd-compact",
-    "rd-focus",
-    "mindful-twitter",
-    "tw-focus",
-    "tw-minimal",
-    "tw-zen",
     "mindful-pinterest",
     "pt-minimal",
     "pt-dark",
@@ -146,9 +140,24 @@
 
     settings.pausedSites = mergeObject(settings.pausedSites, data.pausedSites);
     settings.youtube = mergeObject(settings.youtube, data.youtube);
-    settings.reddit = mergeObject(settings.reddit, data.reddit);
-    settings.twitter = mergeObject(settings.twitter, data.twitter);
     settings.pinterest = mergeObject(settings.pinterest, data.pinterest);
+
+    settings.youtube.ambientLight = data.youtube?.ambientLight !== false;
+    settings.youtube.ambientLightFullscreen =
+      data.youtube?.ambientLightFullscreen === true;
+    settings.youtube.ambientLightHome = data.youtube?.ambientLightHome === true;
+    settings.youtube.autoResizeVideo = data.youtube?.autoResizeVideo !== false;
+    for (const [key, min, max] of [
+      ["playerMaxWidth", 720, 1600],
+      ["playerTopSpacing", 8, 64],
+      ["ambientIntensity", 10, 100],
+      ["ambientSoftness", 0, 100],
+    ]) {
+      const value = Number(settings.youtube[key]);
+      settings.youtube[key] = Number.isFinite(value)
+        ? Math.min(max, Math.max(min, Math.round(value)))
+        : DEFAULT_SETTINGS.youtube[key];
+    }
 
     if (!["minimal", "dark"].includes(settings.pinterest.mode)) {
       settings.pinterest.mode = "dark";
@@ -175,12 +184,6 @@
     }
     if (typeof data.ytScrubberColor === "string") {
       settings.youtube.scrubberColor = data.ytScrubberColor;
-    }
-    if (typeof data.rdMinimal === "boolean") {
-      settings.reddit.mode = data.rdMinimal ? "minimal" : "custom";
-    }
-    if (typeof data.twFocus === "boolean") {
-      settings.twitter.mode = data.twFocus ? "focus" : "custom";
     }
     if (typeof data.ptDark === "boolean") {
       settings.pinterest.mode = data.ptDark ? "dark" : "minimal";
@@ -226,10 +229,6 @@
       return null;
     }
     if (isDomain(hostname, "youtube.com")) return "youtube";
-    if (isDomain(hostname, "reddit.com")) return "reddit";
-    if (isDomain(hostname, "twitter.com") || isDomain(hostname, "x.com")) {
-      return "twitter";
-    }
     if (isDomain(hostname, "pinterest.com")) return "pinterest";
     return null;
   }

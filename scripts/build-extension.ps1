@@ -1,5 +1,5 @@
 param(
-  [ValidateSet("chrome", "firefox", "all")]
+  [ValidateSet("chrome", "firefox", "google", "all")]
   [string]$Target = "all"
 )
 
@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $dist = Join-Path $root "dist"
 $distRoot = [System.IO.Path]::GetFullPath($dist)
-$targets = if ($Target -eq "all") { @("chrome", "firefox") } else { @($Target) }
+$targets = if ($Target -eq "all") { @("chrome", "firefox", "google") } else { @($Target) }
 $items = @("content.js", "icons", "popup", "shared", "styles")
 
 Add-Type -AssemblyName System.IO.Compression
@@ -60,9 +60,13 @@ function New-PortableZip {
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
 if ($Target -eq "all") {
-  foreach ($oldTarget in @("chrome", "firefox")) {
+  foreach ($oldTarget in @("chrome", "firefox", "google")) {
     $oldStage = Join-Path $dist $oldTarget
     $oldZip = Join-Path $dist "MindFulCloud-$oldTarget.zip"
+    $oldStageFull = [System.IO.Path]::GetFullPath($oldStage)
+    if (-not $oldStageFull.StartsWith($distRoot + [System.IO.Path]::DirectorySeparatorChar)) {
+      throw "Refusing to remove outside dist: $oldStageFull"
+    }
 
     if (Test-Path $oldStage) {
       Remove-Item -LiteralPath $oldStage -Recurse -Force
@@ -77,7 +81,8 @@ if ($Target -eq "all") {
 foreach ($currentTarget in $targets) {
   $stage = Join-Path $dist $currentTarget
   $zip = Join-Path $dist "MindFulCloud-$currentTarget.zip"
-  $manifest = Join-Path $root "manifest.$currentTarget.json"
+  $manifestTarget = if ($currentTarget -eq "google") { "chrome" } else { $currentTarget }
+  $manifest = Join-Path $root "manifest.$manifestTarget.json"
   $stageFull = [System.IO.Path]::GetFullPath($stage)
 
   if (-not $stageFull.StartsWith($distRoot + [System.IO.Path]::DirectorySeparatorChar)) {

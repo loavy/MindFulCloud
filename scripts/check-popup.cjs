@@ -185,7 +185,7 @@ async function main() {
     fs.writeFileSync(path.join(output, `${name}.png`), Buffer.from(data, "base64"));
   };
   await open("https://music.youtube.com");
-  assert.equal(await evaluate('document.querySelectorAll(".site-card").length'), 4);
+  assert.equal(await evaluate('document.querySelectorAll(".site-card").length'), 2);
   assert.equal(await evaluate('document.querySelector("#sitePaused").disabled'), true);
   await open("https://example.com");
   assert.equal(await evaluate(`document.querySelector('#sitePaused').disabled`), true);
@@ -252,7 +252,7 @@ async function main() {
   await saved();
   assert.equal(await evaluate(`testStore.youtube.pages.home.hideRecommendations`), false);
   assert.equal(await evaluate(`testStore.youtube.pages.watch.hideRecommendations`), true);
-  await click(".advanced-settings summary");
+  await click("#appearanceTab");
   await click("#ytSafeMode");
   await saved();
   assert.equal(
@@ -284,7 +284,32 @@ async function main() {
   await evaluate(`window.failSave = false`);
   await click("#hidePromotedContent");
   await saved();
-  await click(".advanced-settings summary");
+  await click("#playerTab");
+  await change("#ytPlayerMaxWidth", "1440");
+  await saved();
+  await change("#ytAmbientIntensity", "75");
+  await saved();
+  assert.equal(await evaluate(`testStore.youtube.playerMaxWidth`), 1440);
+  assert.equal(await evaluate(`testStore.youtube.ambientIntensity`), 75);
+  assert.equal(
+    await evaluate(`document.querySelector('#ytAmbientIntensityValue').value`),
+    "75%",
+  );
+  await click("#ytAmbientLight");
+  await saved();
+  assert.equal(
+    await evaluate(`document.querySelector('#ytAmbientLightHome').disabled`),
+    true,
+  );
+  assert.equal(
+    await evaluate(`document.querySelector('#ytAmbientSoftness').disabled`),
+    true,
+  );
+  await click("#ytAmbientLight");
+  await saved();
+  await click("#ytAmbientLightHome");
+  await saved();
+  assert.equal(await evaluate(`testStore.youtube.ambientLightHome`), true);
   await screenshot("light-youtube");
   await cdp("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-color-scheme", value: "dark" }],
@@ -303,19 +328,6 @@ async function main() {
       `No horizontal overflow at ${width}px`,
     );
   }
-  await open("https://www.reddit.com");
-  assert.equal(
-    await evaluate(`document.querySelector('.site-card').dataset.site`),
-    "reddit",
-  );
-  await change("#rdMode", "compact");
-  await saved();
-  assert.match(
-    await evaluate(
-      `document.querySelector('[data-mode-description="reddit"]').textContent`,
-    ),
-    /Less space/,
-  );
   await cdp("Page.bringToFront");
   await evaluate(`document.querySelector('.site-card-toggle').focus()`);
   await cdp("Input.dispatchKeyEvent", {
@@ -341,6 +353,7 @@ async function main() {
   assert.equal(await evaluate(`document.querySelector('#masterEnabled').disabled`), true);
   await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: setupId });
   await require("./check-layouts.cjs")({ cdp, evaluate, until, root, output });
+  await require("./check-loading.cjs")({ cdp, evaluate, until, root });
   assert.equal(errors.length, 0, JSON.stringify(errors));
   console.log(
     "Popup browser checks passed: both API styles, presets, pause, page rules, temporary reveals, compatibility, colors, rapid saves, failures, keyboard, and responsive layouts.",

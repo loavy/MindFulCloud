@@ -1,7 +1,0 @@
-/* A generous reading column and more breathing room between posts. */
-html.mindful-twitter.tw-focus {
-  --mfc-x-width: 720px;
-}
-html.mindful-twitter.tw-focus article[data-testid="tweet"] {
-  padding-block: 24px !important;
-}

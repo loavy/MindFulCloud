@@ -1,8 +1,8 @@
 {
   "name": "mindfulcloud",
-  "version": "7.1.8",
+  "version": "7.11.0",
   "private": true,
-  "description": "A lightweight browser extension for calmer YouTube, Reddit, Twitter/X, and Pinterest pages.",
+  "description": "A lightweight browser extension for calmer YouTube and Pinterest pages.",
   "scripts": {
     "format": "prettier --write .",
     "check": "prettier --check .",

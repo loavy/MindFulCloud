@@ -1,16 +1,63 @@
-# Build output
+# ── Build output ──────────────────────────────────────────────
+# Recreate with `npm run build`; upload the ZIPs to the stores.
 dist/
 *.zip
+web-ext-artifacts/
 
-# OS/editor files
-.DS_Store
-Thumbs.db
-desktop.ini
-.vscode/
-.idea/
+# ── Packed extensions and signing keys (never commit keys) ────
+*.crx
+*.xpi
+*.pem
+*.key
+.web-extension-id
+.amo-upload-uuid
 
-# Logs and local environment
+# ── Dependencies ──────────────────────────────────────────────
+node_modules/
+.npm/
+.pnpm-store/
+
+# ── Test and tool output ──────────────────────────────────────
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.cache/
+.prettiercache
+
+# ── Logs ──────────────────────────────────────────────────────
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Local environment and secrets ─────────────────────────────
 .env
 .env.*
-node_modules/
+!.env.example
+
+# ── Editors ───────────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.history/
+*.code-workspace
+*.swp
+*.swo
+*~
+
+# ── Operating systems ─────────────────────────────────────────
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── Scratch files ─────────────────────────────────────────────
+*.tmp
+*.bak
+*.orig

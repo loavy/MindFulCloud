@@ -38,7 +38,10 @@ test("recommendation-free watch pages move playlists below the player", () => {
 });
 
 test("the playlist observer is scoped to YouTube's watch renderer", () => {
-  assert.match(contentScript, /playlistLayoutObserver\.observe\(watchFlexy,/u);
+  // Observes only the sidebar and the area below the player, inside the watch renderer.
+  assert.match(contentScript, /watchFlexy\?\.querySelector\("#secondary"\)/u);
+  assert.match(contentScript, /watchFlexy\?\.querySelector\("#below"\)/u);
+  assert.match(contentScript, /playlistLayoutObserver\.observe\(target,/u);
   assert.doesNotMatch(
     contentScript,
     /playlistLayoutObserver\.observe\((?:document|document\.body|html),/u,

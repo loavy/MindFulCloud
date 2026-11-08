@@ -175,13 +175,13 @@ html.mindful-youtube ytd-watch-flexy:not([theater]):not([fullscreen]) #primary {
   min-width: 0 !important;
   max-width: 1120px;
 }
-html.mindful-youtube.yt-page-watch.yt-hide-rec
+html.mindful-youtube.yt-watch-hide-rec
   ytd-watch-flexy:not([theater]):not([fullscreen])
   #columns {
   max-width: 1200px !important;
   margin-inline: auto !important;
 }
-html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
+html.mindful-youtube.yt-watch-hide-rec.yt-auto-resize
   ytd-watch-flexy:not([theater]):not([fullscreen])
   #columns {
   width: 100% !important;
@@ -190,7 +190,7 @@ html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
   padding-inline: 24px !important;
   box-sizing: border-box;
 }
-html.mindful-youtube.yt-page-watch.yt-hide-rec
+html.mindful-youtube.yt-watch-hide-rec
   ytd-watch-flexy:not([theater]):not([fullscreen])
   #primary {
   flex: 1 1 auto !important;
@@ -243,13 +243,13 @@ html.mindful-youtube [data-mindful-playlist-stacked] {
   overflow: hidden;
 }
 
-html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
+html.mindful-youtube.yt-watch-hide-rec.yt-auto-resize
   ytd-watch-flexy:not([theater]):not([fullscreen])
   #primary {
   padding: 0 !important;
   margin-inline: auto !important;
 }
-html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
+html.mindful-youtube.yt-watch-hide-rec.yt-auto-resize
   ytd-watch-flexy:not([theater]):not([fullscreen])
   #player-container-outer {
   width: 100% !important;
@@ -258,7 +258,7 @@ html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
   max-height: none !important;
   aspect-ratio: var(--mfc-player-ratio, 1.777778) !important;
 }
-html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
+html.mindful-youtube.yt-watch-hide-rec.yt-auto-resize
   ytd-watch-flexy:not([theater]):not([fullscreen])
   #player-container-inner {
   position: absolute !important;
@@ -267,7 +267,7 @@ html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
   height: 100% !important;
   padding: 0 !important;
 }
-html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
+html.mindful-youtube.yt-watch-hide-rec.yt-auto-resize
   ytd-watch-flexy:not([theater]):not([fullscreen])
   :is(#player, ytd-player, #container.ytd-player, #movie_player, .html5-video-container) {
   width: 100% !important;
@@ -275,7 +275,7 @@ html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
   min-height: 0 !important;
   max-height: none !important;
 }
-html.mindful-youtube.yt-page-watch.yt-hide-rec.yt-auto-resize
+html.mindful-youtube.yt-watch-hide-rec.yt-auto-resize
   ytd-watch-flexy:not([theater]):not([fullscreen])
   video.html5-main-video {
   width: 100% !important;
@@ -355,7 +355,7 @@ html:has(> #mfc-ambient-light-layer.is-page-background)
   width: calc(100% + 80vmax);
   height: calc(100% + 80vmax);
   object-fit: fill;
-  filter: saturate(1.15) brightness(0.85);
+  /* Color grading is baked into the small canvas; no filter on this huge layer. */
 }
 #mfc-ambient-light-layer::after {
   content: "";
@@ -398,7 +398,9 @@ html.yt-hide-shorts ytd-rich-section-renderer:has(.ytGridShelfViewModelHost),
 html.yt-hide-shorts
   ytd-rich-section-renderer:has(grid-shelf-view-model a[href*="/shorts/"]),
 html.yt-hide-shorts ytd-rich-shelf-renderer:has(a[href*="/shorts/"]),
-html.yt-hide-shorts ytd-shelf-renderer:has(a[href*="/shorts/"]) {
+html.yt-hide-shorts ytd-shelf-renderer:has(a[href*="/shorts/"]),
+html.yt-hide-shorts grid-shelf-view-model:has(a[href*="/shorts/"]),
+html.yt-hide-shorts :is(ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2) {
   display: none !important;
 }
 
@@ -443,22 +445,25 @@ html:is(.mindful-youtube, .mindful-youtube-safe).hide-promoted-content
   display: none !important;
 }
 
-html.yt-page-home.yt-hide-rec ytd-video-preview,
-html.yt-page-home.yt-hide-rec ytd-browse[page-subtype="home"] #contents,
-html.yt-page-watch.yt-hide-rec #related {
+/* Rules follow each page's own element, not the address bar. YouTube changes the
+   URL before it swaps pages, so URL-based rules let hidden sections flash back. */
+html.yt-page-home.yt-home-hide-rec ytd-video-preview,
+html.yt-home-hide-rec ytd-browse[page-subtype="home"] #contents,
+html.yt-watch-hide-rec ytd-watch-flexy #related {
   display: none !important;
 }
 
-html.yt-page-watch.yt-hide-playlists #playlist,
-html.yt-page-watch.yt-hide-playlists ytd-playlist-panel-renderer,
-html.yt-page-watch.yt-hide-playlists yt-playlist-panel-renderer,
-html.yt-page-watch.yt-hide-rec.yt-hide-playlists #secondary,
-html.yt-page-watch.yt-hide-rec
+html.yt-watch-hide-playlists ytd-watch-flexy #playlist,
+html.yt-watch-hide-playlists ytd-watch-flexy ytd-playlist-panel-renderer,
+html.yt-watch-hide-playlists ytd-watch-flexy yt-playlist-panel-renderer,
+html.yt-watch-hide-rec.yt-watch-hide-playlists ytd-watch-flexy #secondary,
+html.yt-watch-hide-rec
+  ytd-watch-flexy
   #secondary:not(:has(ytd-playlist-panel-renderer, yt-playlist-panel-renderer)) {
   display: none !important;
 }
 
-html.yt-page-watch.yt-hide-rec:not(.yt-hide-playlists)
+html.yt-watch-hide-rec:not(.yt-watch-hide-playlists)
   ytd-watch-flexy[is-two-columns_]
   #below
   > [data-mindful-playlist-stacked] {
@@ -468,15 +473,15 @@ html.yt-page-watch.yt-hide-rec:not(.yt-hide-playlists)
   box-sizing: border-box;
 }
 
-html.yt-page-watch.yt-hide-comments #comments {
+html.yt-watch-hide-comments ytd-watch-flexy #comments {
   display: none !important;
 }
-html.mindful-youtube.yt-page-home.yt-hide-rec
+html.mindful-youtube.yt-home-hide-rec
   ytd-browse[page-subtype="home"]
   ytd-rich-grid-renderer {
   display: none !important;
 }
-html.mindful-youtube-safe.yt-page-home.yt-hide-rec
+html.mindful-youtube-safe.yt-home-hide-rec
   ytd-browse[page-subtype="home"]
   ytd-rich-grid-renderer::after {
   content: "Home recommendations are hidden by MindFulCloud. Use search or your subscriptions to continue.";

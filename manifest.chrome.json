@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MindFulCloud",
-  "version": "7.11.0",
+  "version": "7.14.0",
   "description": "Create a calmer YouTube and Pinterest experience.",
   "permissions": ["storage", "activeTab"],
   "host_permissions": [
@@ -11,11 +11,27 @@
     "*://*.pinterest.com/*"
   ],
   "action": {
+    "default_title": "MindFulCloud",
     "default_popup": "popup/popup.html",
-    "default_icon": "icons/icon48.png"
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "toggle-site-pause": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "Pause or resume MindFulCloud on the current site"
+    }
   },
   "icons": {
-    "17": "icons/icon16.png",
+    "16": "icons/icon16.png",
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"

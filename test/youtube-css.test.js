@@ -100,13 +100,19 @@ test("theme colors follow YouTube's active light or dark palette", () => {
 });
 
 test("watch recommendations and playlists can be hidden independently", () => {
-  assert.match(css, /html\.yt-page-watch\.yt-hide-rec #related/u);
-  assert.doesNotMatch(css, /html\.yt-page-watch\.yt-hide-rec\s+#secondary\s*\{/u);
+  assert.match(css, /html\.yt-watch-hide-rec ytd-watch-flexy #related/u);
+  assert.doesNotMatch(
+    css,
+    /html\.yt-watch-hide-rec\s+ytd-watch-flexy\s+#secondary\s*\{/u,
+  );
   assert.match(
     css,
-    /html\.yt-page-watch\.yt-hide-playlists ytd-playlist-panel-renderer/u,
+    /html\.yt-watch-hide-playlists ytd-watch-flexy ytd-playlist-panel-renderer/u,
   );
-  assert.match(css, /html\.yt-page-watch\.yt-hide-rec\.yt-hide-playlists #secondary/u);
+  assert.match(
+    css,
+    /html\.yt-watch-hide-rec\.yt-watch-hide-playlists ytd-watch-flexy #secondary/u,
+  );
   assert.match(css, /#secondary:not\(:has\(ytd-playlist-panel-renderer/u);
 });
 
@@ -116,4 +122,14 @@ test("wide watch layouts place the enabled playlist below the player", () => {
     /ytd-watch-flexy\[is-two-columns_\][^{]*#below\s*>\s*\[data-mindful-playlist-stacked\]/isu,
   );
   assert.match(css, /data-mindful-playlist-stacked[^}]*width:\s*100%/isu);
+});
+
+test("hiding rules follow the page YouTube is showing, not the address bar", () => {
+  // YouTube updates the URL before it swaps pages; URL-scoped hide rules flash back.
+  assert.doesNotMatch(css, /yt-page-(?:watch|home)\.yt-hide-(?:rec|playlists|comments)/u);
+  assert.match(
+    css,
+    /html\.yt-home-hide-rec ytd-browse\[page-subtype="home"\] #contents/u,
+  );
+  assert.match(css, /html\.yt-watch-hide-comments ytd-watch-flexy #comments/u);
 });

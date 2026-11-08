@@ -6,10 +6,13 @@ html.mindful-pinterest.pt-dark {
   --pdt-d1: black;
   --pdt-d2: rgb(20, 20, 20);
   --pdt-d3: rgb(30, 30, 30);
+  --pdt-d4: rgb(44, 44, 44);
   --pdt-l1: white;
   --pdt-l2: rgb(160, 160, 160);
   --pdt-l3: rgb(120, 120, 120);
   background-color: var(--pdt-d1);
+  color-scheme: dark;
+  scrollbar-color: var(--pdt-d4) var(--pdt-d2);
 }
 
 html.mindful-pinterest.pt-dark body {
@@ -91,35 +94,13 @@ html.mindful-pinterest.pt-dark ::-webkit-scrollbar {
 }
 
 html.mindful-pinterest.pt-dark ::-webkit-scrollbar-track {
-  background: var(--pdt-d3);
+  background: var(--pdt-d2);
 }
 
 html.mindful-pinterest.pt-dark ::-webkit-scrollbar-thumb {
   background: var(--pdt-d4);
-}
-
-html.mindful-pinterest.pt-dark ::-moz-scrollbar {
-  width: 13px;
-}
-
-html.mindful-pinterest.pt-dark ::-moz-scrollbar-track {
-  background: var(--pdt-d3);
-}
-
-html.mindful-pinterest.pt-dark ::-moz-scrollbar-thumb {
-  background: var(--pdt-d4);
-}
-
-html.mindful-pinterest.pt-dark ::-ms-scrollbar {
-  width: 13px;
-}
-
-html.mindful-pinterest.pt-dark ::-ms-scrollbar-track {
-  background: var(--pdt-d3);
-}
-
-html.mindful-pinterest.pt-dark ::-ms-scrollbar-thumb {
-  background: var(--pdt-d4);
+  border: 3px solid var(--pdt-d3);
+  border-radius: 8px;
 }
 
 html.mindful-pinterest.pt-dark .TJZ {

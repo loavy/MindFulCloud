@@ -38,6 +38,7 @@
       hidePlaylists: false,
       hideComments: false,
       hideShorts: true,
+      shortsInPlayer: true,
       safeMode: false,
       pages: YOUTUBE_PAGE_DEFAULTS,
       floatingSidebar: false,
@@ -79,6 +80,10 @@
     "yt-hide-playlists",
     "yt-hide-comments",
     "yt-hide-shorts",
+    "yt-watch-hide-rec",
+    "yt-watch-hide-playlists",
+    "yt-watch-hide-comments",
+    "yt-home-hide-rec",
     "yt-float-menu",
     "yt-ambient-enabled",
     "yt-ambient-fullscreen-enabled",
@@ -93,6 +98,9 @@
     "pt-dark",
     "hide-promoted-content",
   ];
+
+  const PRESETS = ["custom", "calm", "focus", "deep-focus"];
+  const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -147,6 +155,7 @@
       data.youtube?.ambientLightFullscreen === true;
     settings.youtube.ambientLightHome = data.youtube?.ambientLightHome === true;
     settings.youtube.autoResizeVideo = data.youtube?.autoResizeVideo !== false;
+    settings.youtube.shortsInPlayer = data.youtube?.shortsInPlayer !== false;
     for (const [key, min, max] of [
       ["playerMaxWidth", 720, 1600],
       ["playerTopSpacing", 8, 64],
@@ -190,6 +199,29 @@
     }
 
     settings.youtube.safeMode = data.youtube?.safeMode === true;
+
+    // Stored values feed UI labels and CSS custom properties; keep them well-formed.
+    if (!PRESETS.includes(settings.preset)) settings.preset = "custom";
+    if (!PRESETS.includes(settings.youtube.mode)) settings.youtube.mode = "custom";
+    for (const key of ["progressColor", "scrubberColor"]) {
+      const color = settings.youtube[key];
+      settings.youtube[key] =
+        typeof color === "string" && HEX_COLOR.test(color)
+          ? color.toLowerCase()
+          : DEFAULT_SETTINGS.youtube[key];
+    }
+    for (const key of ["enabled", "floatingSidebar"]) {
+      if (typeof settings.youtube[key] !== "boolean") {
+        settings.youtube[key] = DEFAULT_SETTINGS.youtube[key];
+      }
+    }
+    if (typeof settings.pinterest.enabled !== "boolean")
+      settings.pinterest.enabled = true;
+    settings.pausedSites = Object.fromEntries(
+      Object.entries(settings.pausedSites).filter(
+        ([host, paused]) => paused === true && typeof host === "string" && host,
+      ),
+    );
 
     const suppliedPages = data.youtube?.pages;
     const hasPageSettings =
@@ -256,7 +288,42 @@
     return "home";
   }
 
+  // "/shorts/<id>" -> "/watch?v=<id>", keeping a start time if one was shared.
+  function getShortsWatchUrl(url) {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return null;
+    }
+    const match = parsed.pathname.match(/^\/shorts\/([\w-]{6,20})\/?$/u);
+    if (!match) return null;
+    const watch = new URL("/watch", parsed.origin);
+    watch.searchParams.set("v", match[1]);
+    const start = parsed.searchParams.get("t");
+    if (start) watch.searchParams.set("t", start);
+    return watch.href;
+  }
+
+  function isSitePaused(settings, hostname) {
+    return Boolean(hostname && settings?.pausedSites?.[hostname]);
+  }
+
+  // Short toolbar label: "OFF" when globally disabled, "II" on a paused site.
+  function getBadgeState(settings, hostname) {
+    const site = getCurrentSite(hostname || "");
+    if (!settings.enabled) return { text: "OFF", title: "MindFulCloud is off" };
+    if (site && isSitePaused(settings, hostname)) {
+      return { text: "II", title: `MindFulCloud is paused on ${hostname}` };
+    }
+    return { text: "", title: "MindFulCloud" };
+  }
+
   globalThis.MindFulCloudSettings = {
+    PRESETS,
+    getBadgeState,
+    getShortsWatchUrl,
+    isSitePaused,
     LEGACY_KEYS,
     SITE_CLASSES,
     YOUTUBE_PAGE_TYPES,

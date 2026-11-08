@@ -1,13 +1,16 @@
 {
   "name": "mindfulcloud",
-  "version": "7.11.0",
+  "version": "7.14.0",
   "private": true,
   "description": "A lightweight browser extension for calmer YouTube and Pinterest pages.",
   "scripts": {
     "format": "prettier --write .",
     "check": "prettier --check .",
     "test": "node --test",
-    "test:popup": "node scripts/check-popup.cjs"
+    "build": "node scripts/build.cjs all",
+    "test:popup": "node scripts/check-popup.cjs",
+    "build:google": "node scripts/build.cjs google",
+    "build:firefox": "node scripts/build.cjs firefox"
   },
   "devDependencies": {
     "prettier": "^3.5.3"

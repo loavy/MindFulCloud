@@ -1,296 +1,333 @@
-# MindFulCloud 🪴
+<div align="center">
 
-> A calmer cloud for loud websites.
+<img src="icons/icon128.png" alt="MindFulCloud logo" width="96" height="96">
 
-MindFulCloud is a lightweight, privacy-friendly browser extension that makes
-YouTube and Pinterest feel quieter and easier to use. It removes visual
-pressure without blocking the sites themselves.
+# MindFulCloud
+
+**A calmer cloud for loud websites.**
+
+Quiet the feeds on YouTube and Pinterest without blocking the sites you love.<br>
+Hide what pulls you in, keep what you came for.
 
 <p>
-  <img alt="Version 7.11.0" src="https://img.shields.io/badge/version-7.11.0-6C63FF?style=for-the-badge">
-  <img alt="Chrome ready" src="https://img.shields.io/badge/Chrome-ready-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white">
-  <img alt="Firefox ready" src="https://img.shields.io/badge/Firefox-ready-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white">
-  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-34A853?style=for-the-badge">
-  <img alt="Local-only privacy" src="https://img.shields.io/badge/Privacy-local_only-18A058?style=for-the-badge">
+  <a href="https://chromewebstore.google.com/detail/mindfulcloud/glcdileonafegdigonahhcffifkoggkp"><img alt="Get it on the Chrome Web Store" src="https://img.shields.io/badge/Chrome_Web_Store-install-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="https://addons.mozilla.org/en-GB/firefox/addon/mindfulcloud/"><img alt="Get it on Firefox Add-ons" src="https://img.shields.io/badge/Firefox_Add--ons-install-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white"></a>
+</p>
+<p>
+  <img alt="Version 7.14.0" src="https://img.shields.io/badge/version-7.14.0-4E7A51?style=flat-square">
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-34A853?style=flat-square">
+  <img alt="No tracking" src="https://img.shields.io/badge/privacy-no_tracking-18A058?style=flat-square">
+  <img alt="No dependencies at runtime" src="https://img.shields.io/badge/runtime_dependencies-0-6E7F6A?style=flat-square">
 </p>
 
-## Install
+[Features](#-features) ·
+[Install](#-install) ·
+[Using it](#-using-mindfulcloud) ·
+[Privacy](#-privacy-and-permissions) ·
+[Troubleshooting](#-troubleshooting) ·
+[Development](#-development)
 
-| Browser                                          | Store                                                                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Chrome, Brave, Edge, and other Chromium browsers | [Chrome Web Store](https://chromewebstore.google.com/detail/mindfulcloud/glcdileonafegdigonahhcffifkoggkp) |
-| Firefox                                          | [Firefox Add-ons](https://addons.mozilla.org/en-GB/firefox/addon/mindfulcloud/)                            |
+<br>
 
-After installing, reload any supported tab that was already open. Click the
-MindFulCloud icon, choose a preset, and fine-tune the current platform. Changes
-are saved automatically.
+<img src="docs/images/popup-tour.png" alt="The MindFulCloud popup: the Player tab in dark mode, the Focus rules tab, and the Appearance tab" width="100%">
 
-## Why MindFulCloud?
+</div>
 
-- Calm distracting pages without replacing the sites you already use.
-- Apply different YouTube rules to Home, Watch, Search, and Channel pages.
-- Temporarily reveal hidden content without changing saved preferences.
-- Recover from YouTube layout changes with Compatibility Mode.
-- Pause the extension for one site or turn it off globally.
-- Keep every setting in your browser—no account, analytics, or remote service.
+---
 
-## YouTube Controls
+## ✨ Features
 
-YouTube gets the most detailed controls. Rules are stored independently for
-each page type, so hiding recommendations beside a video does not empty the
-Home page or alter search results.
+|                                                                                                                                                          |                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 🧘 **Hide the pull**<br>Remove the Home feed, recommendations, comments, playlists and Shorts, with separate rules for Home, Watch, Search and Channels. | 🎬 **Shorts without the swipe**<br>Shorts links open in the regular player, so one video stays one video.                      |
+| 🌅 **Ambient light**<br>Soft colors from the video spread across the whole page, and can follow you back to Home.                                        | 🖥️ **Fit video to window**<br>With recommendations hidden, the player grows to fill the space while keeping its title in view. |
+| 👀 **Show once**<br>Peek at hidden content in the current tab without changing your saved rules.                                                         | ⏸️ **Pause in one keystroke**<br>Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> to pause or resume the current site.       |
+| 🎨 **Make it yours**<br>Videos per row, floating sidebar, custom progress-bar colors, and a dark theme for Pinterest.                                    | 🔒 **Private by design**<br>No account, no analytics, no network requests. Your settings never leave your browser.             |
 
-| Page     | Available rules                                       |
-| -------- | ----------------------------------------------------- |
-| Home     | Hide the home feed and Shorts                         |
-| Watch    | Hide recommendations, playlists, comments, and Shorts |
-| Search   | Hide Shorts from search results                       |
-| Channels | Hide Shorts from channel pages                        |
+## 📥 Install
 
-Additional controls include:
+| Browser                                         | Get it                                                                                                     |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Chrome, Edge, Brave and other Chromium browsers | [Chrome Web Store](https://chromewebstore.google.com/detail/mindfulcloud/glcdileonafegdigonahhcffifkoggkp) |
+| Firefox                                         | [Firefox Add-ons](https://addons.mozilla.org/en-GB/firefox/addon/mindfulcloud/)                            |
 
-- **Independent Watch controls** — hide suggested videos while keeping an active
-  playlist queue directly beneath the player at any window width, or hide playlists
-  separately when you do not need them.
-- **Show once** — reveals a hidden feed, recommendation panel, playlist, comment
-  section, or Shorts section in the current tab. The reveal ends when the tab
-  navigates or reloads, and the saved rule stays unchanged.
-- **Compatibility Mode** — keeps hiding rules active while restoring YouTube's
-  native layout. Use it if a YouTube update causes blank space, clipped
-  thumbnails, header overlap, or an unusual page arrangement.
-- **Layout controls** — choose 2–8 videos per Home row, use a floating sidebar,
-  and customize player progress and scrubber colors.
-- **Ambient light** spreads softly blended video colors across the entire viewport.
-  Adjust brightness and softness in the Player tab, and choose whether to light
-  the empty space around a fullscreen video. YouTube's native glow is suppressed
-  while this effect is active to prevent overlapping backgrounds.
-  Enable **Also on Home / For you** to carry the last video's colors onto Home
-  in the same tab. A visible YouTube miniplayer keeps the colors updating; otherwise
-  the last sampled colors remain still. Play a video first after a page reload.
-- **Fit video to window** balances video width with the available screen height
-  when recommendations are hidden. Choose a maximum width from 960 to 1600 px
-  and adjust spacing above the player. Portrait videos keep their aspect ratio;
-  theater and fullscreen keep YouTube's own sizing.
-- **SPA-aware navigation** — page rules update as YouTube moves between Home,
-  Watch, Search, and Channel views without a full reload.
-- **Smoother loading** applies saved rules before the first visible layout,
-  avoids repeating unchanged settings, and sizes the player with viewport CSS.
-  Ambient light uses a small preblurred texture and pauses while video buffers.
+After installing, **reload any YouTube or Pinterest tab that was already open**.
 
-## Supported Platforms
+<details>
+<summary><b>Install from source</b> (latest code, for testing)</summary>
+<br>
 
-| Platform  | Modes and controls                                                                                                            |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| YouTube   | Calm, Focus, Deep Focus, independent recommendation/playlist rules, Show once, Compatibility Mode, layout and player controls |
-| Pinterest | Minimal and Dark                                                                                                              |
-
-The popup uses a sage-and-cream palette with an automatic dark appearance,
-one-click preset cards, and keyboard-accessible platform controls. It moves the
-current platform to the top and opens its controls. YouTube settings are grouped
-into Player, Focus rules, and Appearance tabs, with global presets below them. Status indicators distinguish
-active, paused, and disabled states, and report when changes cannot be saved.
-
-YouTube Music is no longer supported or injected into. Its old preferences are
-removed the next time you save settings; Pinterest preferences are retained.
-
-## Presets
-
-Presets configure all supported platforms together. Changing an individual
-setting switches the preset to **Custom**.
-
-| Preset     | YouTube                                                                | Pinterest     |
-| ---------- | ---------------------------------------------------------------------- | ------------- |
-| Calm       | Keep Home and playlists visible; hide Watch recommendations and Shorts | Minimal       |
-| Focus      | Hide Home, Watch recommendations, comments, and Shorts; keep playlists | Dark          |
-| Deep Focus | Focus rules plus a floating sidebar                                    | Dark          |
-| Custom     | Your settings                                                          | Your settings |
-
-The global **Hide promoted/ad content** option applies to supported site
-themes where a stable promoted-content selector is available.
-
-## Popup Guide
-
-1. Use **Power** to enable or disable MindFulCloud everywhere.
-2. Use **Pause** to stop it only on the current site.
-3. Pick a global preset for a quick starting point.
-4. Expand a platform card to adjust its individual controls.
-5. On YouTube, choose a page under **Rules for** before changing its toggles.
-6. Use **Reset** to restore every setting to its default.
-
-## Privacy and Permissions
-
-MindFulCloud is local-first:
-
-- No analytics or tracking.
-- No account or background data collection.
-- No remote code or external API calls.
-- Settings are stored locally in the browser.
-- Host access is limited to supported sites.
-
-| Permission         | Purpose                                                                      |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `storage`          | Saves settings, presets, and pause state locally.                            |
-| `activeTab`        | Detects and updates the current tab after the popup is opened.               |
-| `host_permissions` | Runs MindFulCloud only on YouTube and Pinterest domains. |
-
-The extension does not request the broader `tabs` permission.
-
-## Install a Local Build
-
-First build the extension using the instructions in
-[Build Release Packages](#build-release-packages).
-
-### Chrome, Brave, or Edge
-
-1. Open `chrome://extensions/` (or the browser's equivalent).
-2. Enable **Developer mode**.
-3. Select **Load unpacked**.
-4. Choose `dist/google` (or `dist/chrome`).
-
-### Firefox
-
-1. Open `about:debugging`.
-2. Select **This Firefox**.
-3. Select **Load Temporary Add-on**.
-4. Choose `dist/firefox/manifest.json`.
-
-Temporary Firefox add-ons are removed when Firefox closes.
-
-## Development
-
-### Requirements
-
-- Node.js 18 or newer
-- npm
-- PowerShell 5.1 or newer
-
-### Setup
+You need [Node.js](https://nodejs.org/) 18 or newer.
 
 ```bash
 git clone https://github.com/loavy/MindFulCloud.git
 cd MindFulCloud
-npm install
+npm run build
 ```
 
-### Quality Checks
+**Chrome, Edge or Brave:** open `chrome://extensions`, turn on **Developer mode**, click
+**Load unpacked** and choose the `dist/google` folder.
+
+**Firefox:** open `about:debugging`, click **This Firefox** → **Load Temporary Add-on…**
+and choose `dist/firefox/manifest.json`. Temporary add-ons are removed when Firefox
+closes.
+
+</details>
+
+## 🧭 Using MindFulCloud
+
+Click the MindFulCloud icon in your toolbar. Everything saves automatically.
+
+1. **Pick a preset:** Calm, Focus or Deep Focus is a good place to start.
+2. **Fine-tune a site:** open the YouTube or Pinterest card to adjust its controls.
+3. **Choose a page on YouTube:** under **Focus rules → Rules for**, pick Home, Watch,
+   Search or Channels, then set what to hide on that page.
+4. **Take a break:** use **Pause** for the current site, or the **Enabled** switch to
+   turn MindFulCloud off everywhere.
+
+### Presets
+
+Presets set up every site at once. Changing any single setting switches to **Custom**.
+
+| Preset         | YouTube                                                                 | Pinterest |
+| -------------- | ----------------------------------------------------------------------- | --------- |
+| **Calm**       | Hides Watch recommendations and Shorts; keeps Home and playlists        | Minimal   |
+| **Focus**      | Hides Home, Watch recommendations, comments and Shorts; keeps playlists | Dark      |
+| **Deep Focus** | Everything in Focus, plus a floating sidebar                            | Dark      |
+
+### Keyboard shortcut and badge
+
+| You see or press                             | Meaning                                          |
+| -------------------------------------------- | ------------------------------------------------ |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Pause or resume MindFulCloud on the current site |
+| `II` badge on the icon                       | MindFulCloud is paused on this site              |
+| `OFF` badge on the icon                      | MindFulCloud is turned off everywhere            |
+
+Change the shortcut at `chrome://extensions/shortcuts`, or in Firefox under
+**Add-ons → ⚙️ → Manage Extension Shortcuts**.
+
+## 📺 YouTube controls
+
+The YouTube card has three tabs.
+
+### Focus rules
+
+Each page type keeps its own rules, so hiding recommendations beside a video does not
+empty your Home page.
+
+| Page         | What you can hide                               |
+| ------------ | ----------------------------------------------- |
+| **Home**     | The home feed and Shorts                        |
+| **Watch**    | Recommendations, playlists, comments and Shorts |
+| **Search**   | Shorts in search results                        |
+| **Channels** | Shorts on channel pages                         |
+
+- **Show once** reveals a hidden section in the current tab only. It ends when you move
+  to another page or reload, and your saved rules stay the same.
+- **Play Shorts as regular videos** opens any Shorts link in the normal player.
+  It stays off while you use **Show once → Shorts**.
+- With recommendations hidden and playlists kept, an active playlist moves directly
+  under the video.
+
+### Player
+
+- **Fit video to window** sizes the player to the screen when recommendations are
+  hidden. Choose a maximum width from 960 to 1600 px and the spacing above the player.
+  Portrait videos keep their shape, and theater and fullscreen use YouTube's own sizing.
+- **Ambient light** spreads soft, blended video colors across the page. Adjust
+  brightness and softness, light the space around a fullscreen video, and choose
+  **Also on Home / For you** to carry the last video's colors back to Home.
+  It pauses while the video buffers or is scrolled out of view, and blends smoothly
+  from one video to the next.
+
+### Appearance
+
+- **Compatibility mode** keeps your hiding rules but restores YouTube's own layout.
+  Turn it on if a YouTube update causes blank space, clipped thumbnails or overlapping
+  headers.
+- **Floating sidebar**, **videos per row** (2–8) and custom **progress** and
+  **scrubber** colors.
+
+### Pinterest
+
+Choose **Minimal** for a quieter grid or **Dark** for a full dark theme.
+
+### Promoted content
+
+The global **Hide promoted content** option removes in-feed ads, merch shelves and
+promo banners on YouTube, and promoted pins on Pinterest, wherever they can be
+detected reliably.
+
+## 🔒 Privacy and permissions
+
+MindFulCloud has no servers. It doesn't collect, send or sell anything.
+
+- ✅ No analytics, tracking or account
+- ✅ No remote code and no network requests
+- ✅ Settings stored only in your browser
+- ✅ Runs only on YouTube and Pinterest
+
+| Permission         | Why it's needed                                           |
+| ------------------ | --------------------------------------------------------- |
+| `storage`          | Saves your settings and paused sites in your browser      |
+| `activeTab`        | Lets the popup and the shortcut see which site you are on |
+| `host_permissions` | Applies MindFulCloud on YouTube and Pinterest only        |
+
+It does not ask for the broader `tabs` permission. YouTube Music is not modified.
+
+## 🩺 Troubleshooting
+
+| Problem                                                    | What to do                                                                                                              |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| An open page didn't change after installing or updating    | Reload the tab once.                                                                                                    |
+| Nothing happens in Firefox                                 | Open the popup. If it shows **Allow site access**, click **Allow** and reload.                                          |
+| YouTube shows blank space, clipped cards or header overlap | Turn on **YouTube → Appearance → Compatibility mode**.                                                                  |
+| A **Show once** button is greyed out                       | That section isn't hidden on the current page.                                                                          |
+| You want something to stay visible                         | Turn its rule off for that page instead of using **Show once**.                                                         |
+| The shortcut doesn't work                                  | Another extension may use it. Set a new one in your browser's shortcut settings.                                        |
+| A site redesign broke something                            | [Open an issue](https://github.com/loavy/MindFulCloud/issues/new) with the page address, your browser and a screenshot. |
+
+## 🛠️ Development
+
+MindFulCloud is plain JavaScript and CSS with no build step and no runtime
+dependencies. Node.js is used only for tests, formatting and packaging.
 
 ```bash
-npm run check
-npm test
+git clone https://github.com/loavy/MindFulCloud.git
+cd MindFulCloud
+npm install        # installs Prettier for formatting checks
+npm test           # unit tests
+npm run build      # creates dist/google and dist/firefox
 ```
 
-Format changed files with:
+### Scripts
 
-```bash
-npm run format
+| Command                 | What it does                                                              |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `npm test`              | Runs the unit tests with Node's built-in test runner                      |
+| `npm run test:popup`    | Checks the popup and YouTube layouts in a real Chrome or Edge (see below) |
+| `npm run check`         | Checks formatting with Prettier                                           |
+| `npm run format`        | Formats every file with Prettier                                          |
+| `npm run build`         | Builds every browser into `dist/`, with store-ready ZIPs                  |
+| `npm run build:google`  | Builds only the Chrome version                                            |
+| `npm run build:firefox` | Builds only the Firefox version                                           |
+
+<details>
+<summary><b>Build output</b></summary>
+<br>
+
+Each build deletes and recreates its folder, so `dist/` never contains stale files.
+
+| Output                          | Use it for                               |
+| ------------------------------- | ---------------------------------------- |
+| `dist/google/`                  | Load unpacked in Chrome, Edge or Brave   |
+| `dist/chrome/`                  | Same as `google` (kept for older guides) |
+| `dist/firefox/`                 | Load as a temporary add-on in Firefox    |
+| `dist/MindFulCloud-chrome.zip`  | Upload to the Chrome Web Store           |
+| `dist/MindFulCloud-firefox.zip` | Upload to Firefox Add-ons                |
+
+Each ZIP has its browser's manifest as `manifest.json` at the root. On Windows,
+`scripts/build-extension.ps1 all` produces the same output with PowerShell.
+
+</details>
+
+<details>
+<summary><b>Browser checks</b> (<code>npm run test:popup</code>)</summary>
+<br>
+
+These checks open the popup and sample YouTube pages in a locally installed Chrome or
+Edge, with mocked extension APIs. They cover presets, page rules, pausing, Show once,
+saving failures, keyboard use, narrow layouts, player sizing, ambient light and page
+switching. Screenshots are written to `dist/popup-check/`.
+
+Set `BROWSER_PATH` if your browser is installed somewhere unusual. The checks use sample
+pages, not live YouTube, so test real pages by hand before a release.
+
+</details>
+
+### How it works
+
+```mermaid
+flowchart LR
+    Popup["Popup<br/><sub>popup/</sub>"] -- saves settings --> Storage[("Browser storage<br/><sub>local only</sub>")]
+    Shortcut["Alt+Shift+M"] --> Background["Background<br/><sub>background.js</sub>"]
+    Background -- toggles pause --> Storage
+    Storage -- changes --> Content["Content script<br/><sub>content.js</sub>"]
+    Storage -- changes --> Background
+    Background -- OFF / II badge --> Icon["Toolbar icon"]
+    Content -- adds classes to the page --> Page["YouTube / Pinterest"]
+    CSS["Site styles<br/><sub>styles/</sub>"] -- hide and restyle --> Page
 ```
 
-## Build Release Packages
+The content script reads your settings and adds classes such as `yt-watch-hide-rec` to
+the page. The stylesheets in `styles/` do the hiding and theming based on those classes.
+Hiding rules are attached to each page's own element instead of the address bar, so
+nothing flashes back while YouTube switches pages.
 
-Build Google Chrome and Firefox together:
-
-```powershell
-.\scripts\build-extension.ps1 all
-```
-
-If Windows blocks local PowerShell scripts, use:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-extension.ps1 all
-```
-
-Build only one browser with `google`, `chrome`, or `firefox` in place of `all`.
-The `google` target creates a Chrome-compatible build in `dist/google`.
-
-The build creates clean unpacked folders and store-ready ZIP archives:
-
-| Output                          | Purpose                            |
-| ------------------------------- | ---------------------------------- |
-| `dist/google/`                  | Load unpacked in Google Chrome     |
-| `dist/chrome/`                  | Load unpacked in Chromium browsers |
-| `dist/firefox/`                 | Load temporarily in Firefox        |
-| `dist/MindFulCloud-chrome.zip`  | Chrome Web Store release archive   |
-| `dist/MindFulCloud-firefox.zip` | Firefox Add-ons release archive    |
-
-Each ZIP contains its target manifest as `manifest.json` at the archive root.
-Only extension runtime files are packaged.
-
-## Project Structure
+<details>
+<summary><b>Project structure</b></summary>
+<br>
 
 ```text
 MindFulCloud/
-|-- icons/                  Extension icons
-|-- popup/                  Popup markup, styles, and behavior
-|-- scripts/
-|   `-- build-extension.ps1 Release builder
-|-- shared/
-|   `-- settings.js         Defaults, validation, and migration
-|-- styles/
-|   |-- pinterest/
-|   `-- youtube/
-|-- test/                   Node test suite
-|-- content.js              Site detection and class application
-|-- manifest.json           Local default manifest
-|-- manifest.chrome.json    Chromium release manifest
-|-- manifest.firefox.json   Firefox release manifest
-`-- package.json
+├── background.js            Toolbar badge and keyboard shortcut
+├── content.js               Applies your settings to YouTube and Pinterest
+├── shared/settings.js       Defaults, validation and migration (used everywhere)
+├── popup/                   Popup page, styles and behavior
+├── styles/
+│   ├── youtube/             YouTube hiding, layout and ambient light styles
+│   └── pinterest/           Minimal and Dark themes
+├── icons/                   Extension icons
+├── manifest.chrome.json     Chrome manifest (service worker background)
+├── manifest.firefox.json    Firefox manifest (Gecko ID, background scripts)
+├── manifest.json            Default manifest for loading the repo root directly
+├── scripts/
+│   ├── build.cjs            Cross-platform builder (npm run build)
+│   ├── build-extension.ps1  Windows PowerShell builder
+│   └── check-*.cjs          Browser checks for the popup and layouts
+├── test/                    Unit tests (node --test)
+└── docs/images/             Screenshots for this README
 ```
 
-## Manifest Strategy
+</details>
 
-- `manifest.chrome.json` is used for Chromium builds and the Chrome Web Store.
-- `manifest.firefox.json` adds the Gecko extension ID required by Firefox.
-- `manifest.json` is the local default manifest.
-- The build script installs the selected manifest as
-  `dist/<browser>/manifest.json`.
+<details>
+<summary><b>Release checklist</b></summary>
+<br>
 
-## Release Checklist
+1. Bump `version` in `package.json`, `package-lock.json`, all three manifests and the
+   badge in this README (`npm test` checks they match).
+2. Run `npm run check`, `npm test` and `npm run test:popup`.
+3. Run `npm run build` and load both `dist/google` and `dist/firefox`.
+4. On real pages, check: power, pause, the shortcut, presets, Reset, every YouTube page
+   type, Show once, Compatibility mode, ambient light and Shorts links.
+5. Upload `dist/MindFulCloud-chrome.zip` and `dist/MindFulCloud-firefox.zip` to the stores.
 
-1. Run `npm run check` and `npm test`.
-2. Build both packages.
-3. Load and test both unpacked builds.
-4. Confirm global power, site pause, presets, and reset.
-5. Confirm all four YouTube page scopes remain independent, including the Watch
-   recommendation/playlist combinations.
-6. Test Compatibility Mode and Show once.
-7. Upload the matching ZIP from `dist/` to each browser store.
+</details>
 
-## Troubleshooting
+<details>
+<summary><b>Keeping up with site changes</b></summary>
+<br>
 
-| Problem                                                   | Fix                                                                           |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| An already-open page does not change                      | Reload the tab once after installing or updating the extension.               |
-| YouTube has blank space, clipped cards, or header overlap | Enable **YouTube → Compatibility Mode**.                                      |
-| A Show once button is unavailable                         | Open a supported YouTube page and make sure that content is currently hidden. |
-| You want revealed content to remain visible               | Turn off its rule for the relevant YouTube page instead of using Show once.   |
-| A site redesign breaks a theme                            | Open an issue with the page URL, browser, and a screenshot.                   |
+YouTube and Pinterest change their pages often, so selectors need occasional updates.
+Keep fixes narrow, never hide a main content container, and retest every page type
+you touched in both browsers. Pinterest dark mode is scoped to
+`html.mindful-pinterest.pt-dark`.
 
-## Theme Maintenance
+</details>
 
-MindFulCloud works by applying scoped CSS classes to supported pages. Large
-platforms change their markup regularly, so selectors occasionally need
-maintenance. Keep fixes narrow, avoid hiding main content containers, rebuild
-both packages, and retest every affected page type.
+## 🤝 Contributing
 
-Pinterest dark mode is scoped to:
+Bug reports and pull requests are welcome. For a bug, include the page address, your
+browser and version, and a screenshot. Before opening a pull request, run `npm run check`
+and `npm test`.
 
-```css
-html.mindful-pinterest.pt-dark
-```
+## 📄 License
 
-## License
+No license has been chosen yet, so all rights are reserved by the author. Please ask
+before reusing or redistributing the code.
 
-No license file is currently included. Add one before reusing, redistributing,
-or publishing derivative work outside the project owner's intended release
-channels.
-
-### Popup browser checks
-
-Run `npm run test:popup` to check the popup in a locally installed Chromium
-browser (Edge or Chrome on Windows; set `BROWSER_PATH` for another location).
-The checks use mocked extension APIs and verify presets, page rules, pause
-behavior, temporary reveals, saving failures, keyboard interaction, and narrow
-layouts. The same command checks representative YouTube DOM fixtures, including
-player sizing, playlist restoration, and disabling styles.
-Light and dark screenshots are written to `dist/popup-check/`. These
-checks do not verify selectors against live platform pages.
+<div align="center">
+<br>
+<sub>Made for a quieter web 🌿</sub>
+</div>

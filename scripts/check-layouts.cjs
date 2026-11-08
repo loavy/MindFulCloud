@@ -116,6 +116,13 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
     await until(`!!document.getElementById('mfc-home-state')`);
     assert.equal(await visible("ytd-rich-grid-renderer"), false);
     await screenshot(`layout-youtube-quiet-${dark ? "dark" : "light"}`);
+    await evaluate(`window.fixturePage='watch';applySettings(activeSettings)`);
+    assert.equal(
+      await visible("ytd-rich-grid-renderer"),
+      false,
+      "The home feed stays hidden while YouTube opens a video",
+    );
+    await evaluate(`window.fixturePage='home';applySettings(activeSettings)`);
     await evaluate(`document.querySelector('.mfc-home-actions button').click()`);
     await until(`!document.getElementById('mfc-home-state')`);
     assert.equal(await visible("ytd-rich-grid-renderer"), true);
@@ -162,6 +169,24 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
     "Video follows the expanded player",
   );
   await screenshot("layout-youtube-watch");
+  // YouTube changes the URL before swapping pages; the watch page is still shown.
+  const watchWidth = (await rect("#primary")).width;
+  await evaluate(`window.fixturePage='home';applySettings(activeSettings)`);
+  assert.equal(
+    await visible("#related"),
+    false,
+    "Recommendations stay hidden while YouTube leaves the watch page",
+  );
+  assert.ok(
+    Math.abs((await rect("#primary")).width - watchWidth) < 1,
+    "The player keeps its size while YouTube leaves the watch page",
+  );
+  assert.equal(
+    await evaluate(`document.querySelector('#playlist').parentElement.id`),
+    "below",
+    "The playlist stays in place while YouTube leaves the watch page",
+  );
+  await evaluate(`window.fixturePage='watch';applySettings(activeSettings)`);
   await evaluate(`document.querySelector('ytd-watch-flexy').setAttribute('theater','')`);
   assert.equal(
     await computed("#player-container-outer", "borderRadius"),
@@ -226,7 +251,8 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
   assert.equal(backdrop.left, 0);
   assert.equal(backdrop.top, 0);
   assert.ok(
-    (await evaluate(`sampleLight()[0]`)) > 220,
+    // The canvas carries the 0.85 brightness grade, so pure red reads about 217.
+    (await evaluate(`sampleLight()[0]`)) > 200,
     "Ambient canvas samples the playing video",
   );
   await evaluate(`testVideo.dispatchEvent(new Event('waiting'))`);
@@ -241,7 +267,40 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
   await until(`ambientFrame !== 0`);
   await evaluate(`lightContext.fillStyle='#0000ff';lightContext.fillRect(0,0,160,90)`);
   await until(`sampleLight()[2] > 10 && sampleLight()[0] > 80`);
-  await until(`sampleLight()[2] > 220 && sampleLight()[0] < 35`);
+  await until(`sampleLight()[2] > 200 && sampleLight()[0] < 35`);
+  await evaluate(`testVideo.dispatchEvent(new Event('emptied'))`);
+  assert.equal(
+    await evaluate(
+      `document.querySelector('#mfc-ambient-light-layer').classList.contains('is-ready')`,
+    ),
+    true,
+    "A new video blends from the previous light instead of fading the page out",
+  );
+  await evaluate(`testVideo.dispatchEvent(new Event('playing'))`);
+  await until(`ambientFrame !== 0`);
+  await evaluate(`
+    window.playerSyncs = 0;
+    const actualSync = syncYouTubeAmbientLight;
+    syncYouTubeAmbientLight = (...args) => {playerSyncs++; return actualSync(...args);};
+    const controls = document.querySelector('.ytp-chrome-controls');
+    for (let i = 0; i < 200; i++) controls.append(document.createElement('span'));
+  `);
+  await evaluate("new Promise(resolve => setTimeout(resolve, 60))");
+  assert.equal(
+    await evaluate("playerSyncs"),
+    0,
+    "Player control and caption updates do not trigger extension work",
+  );
+  await evaluate(`
+    const spacer = document.createElement('div');
+    spacer.id = 'mfc-test-spacer';
+    spacer.style.height = '3000px';
+    document.querySelector('#below').append(spacer);
+    scrollTo(0, 2400);
+  `);
+  await until(`ambientFrame === 0`);
+  await evaluate(`scrollTo(0, 0); document.getElementById('mfc-test-spacer').remove()`);
+  await until(`ambientFrame !== 0`);
   await evaluate(`testVideo.pause()`);
   await until(`ambientFrame === 0`);
   await viewport(1440);
@@ -384,7 +443,7 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
   `);
   await until(`ambientVideo === testVideo`);
   await evaluate(`lightContext.fillStyle='#00ff00';lightContext.fillRect(0,0,90,160)`);
-  await until(`sampleLight()[1] > 220 && sampleLight()[0] < 35`);
+  await until(`sampleLight()[1] > 200 && sampleLight()[0] < 35`);
   await evaluate(`document.querySelector('ytd-miniplayer').hidden = true`);
   await until(`ambientVideo === null && ambientFrame === 0`);
   await evaluate(`window.fixturePage='search';applySettings(activeSettings)`);

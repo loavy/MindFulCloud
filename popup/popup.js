@@ -16,6 +16,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     currentSitePanel: document.getElementById("currentSitePanel"),
     masterStatus: document.getElementById("masterStatus"),
     saveState: document.getElementById("saveState"),
+    accessBanner: document.getElementById("accessBanner"),
+    grantAccess: document.getElementById("grantAccess"),
+    shortcutHint: document.getElementById("shortcutHint"),
     presetBadge: document.getElementById("presetBadge"),
     presetDescription: document.getElementById("presetDescription"),
     globalPreset: document.getElementById("globalPreset"),
@@ -51,6 +54,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ytProgressColor: document.getElementById("ytProgressColor"),
     ytProgressHex: document.getElementById("ytProgressHex"),
     ytSafeMode: document.getElementById("ytSafeMode"),
+    ytShortsInPlayer: document.getElementById("ytShortsInPlayer"),
     ytScrubberColor: document.getElementById("ytScrubberColor"),
     ytScrubberHex: document.getElementById("ytScrubberHex"),
     ytShowCommentsOnce: document.getElementById("ytShowCommentsOnce"),
@@ -465,6 +469,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         hidePlaylists: watchPage.hidePlaylists,
         hideComments: watchPage.hideComments,
         hideShorts: watchPage.hideShorts,
+        shortsInPlayer: elements.ytShortsInPlayer.checked,
         safeMode: elements.ytSafeMode.checked,
         ambientLight: elements.ytAmbientLight.checked,
         ambientLightFullscreen: elements.ytAmbientLightFullscreen.checked,
@@ -503,6 +508,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     elements.hidePromotedContent.checked = visibleSettings.hidePromotedContent;
     elements.ytMode.value = visibleSettings.youtube.mode;
     elements.ytSafeMode.checked = visibleSettings.youtube.safeMode;
+    elements.ytShortsInPlayer.checked = visibleSettings.youtube.shortsInPlayer;
     elements.ytAmbientLight.checked = visibleSettings.youtube.ambientLight;
     elements.ytAmbientLightFullscreen.checked =
       visibleSettings.youtube.ambientLightFullscreen;
@@ -664,6 +670,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       elements.ytHidePlaylists,
       elements.ytHideRec,
       elements.ytHideShorts,
+      elements.ytShortsInPlayer,
       elements.ytHamburger,
       elements.ytSafeMode,
       elements.ytAmbientLight,
@@ -678,11 +685,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     ].forEach((input) => {
       input.addEventListener("change", async () => {
         if (input === elements.ytSafeMode) updateYouTubeLayoutControls();
-        if (input !== elements.masterEnabled && input !== elements.hidePromotedContent) {
+        // Global switches are not part of a preset, so they keep the chosen preset.
+        const presetIndependent = [
+          elements.masterEnabled,
+          elements.hidePromotedContent,
+          elements.ytShortsInPlayer,
+        ].includes(input);
+        if (!presetIndependent) {
           elements.ytMode.value = "custom";
-        }
-        if (input !== elements.masterEnabled && input !== elements.hidePromotedContent)
           setCustomPreset();
+        }
         await saveFromUi();
       });
     });
@@ -737,10 +749,75 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
 
+    // Firefox popups cannot show blocking dialogs; ask for a second click instead.
+    const resetLabel = elements.resetSettings.textContent;
+    let resetArmedTimer = null;
+    const disarmReset = () => {
+      clearTimeout(resetArmedTimer);
+      resetArmedTimer = null;
+      elements.resetSettings.textContent = resetLabel;
+      elements.resetSettings.classList.remove("armed");
+      elements.resetSettings.removeAttribute("aria-describedby");
+    };
     elements.resetSettings.addEventListener("click", async () => {
-      if (!confirm("Reset MindFulCloud settings to defaults?")) return;
+      if (!resetArmedTimer) {
+        elements.resetSettings.textContent = "Click again to reset";
+        elements.resetSettings.classList.add("armed");
+        showStatus("Click Reset again to restore every default");
+        resetArmedTimer = setTimeout(disarmReset, 4000);
+        return;
+      }
+      disarmReset();
+      selectedYouTubePage = currentYouTubePage;
       await persistSettings(settingsHelper.getDefaultSettings(), "Settings reset");
     });
+    elements.resetSettings.addEventListener("blur", disarmReset);
+  }
+
+  // Firefox lets people decline or revoke host access; content scripts then never run.
+  async function checkSiteAccess() {
+    const origins = api.runtime?.getManifest?.()?.host_permissions;
+    if (!api.permissions?.contains || !origins?.length) return;
+    try {
+      const granted = await callApi(api.permissions.contains.bind(api.permissions), [
+        { origins },
+      ]);
+      elements.accessBanner.hidden = granted;
+    } catch {
+      elements.accessBanner.hidden = true;
+    }
+    elements.grantAccess.addEventListener("click", async () => {
+      try {
+        // Request directly inside the click so the browser sees a user gesture.
+        const granted = await callApi(api.permissions.request.bind(api.permissions), [
+          { origins },
+        ]);
+        elements.accessBanner.hidden = granted;
+        showStatus(
+          granted ? "Access allowed. Reload open tabs to apply." : "Access not granted",
+        );
+      } catch {
+        showStatus("Couldn't request access. Try again from the add-ons page.");
+      }
+    });
+  }
+
+  async function showShortcutHint() {
+    if (!api.commands?.getAll) return;
+    try {
+      const commands = await callApi(api.commands.getAll.bind(api.commands));
+      const shortcut = commands?.find(
+        (command) => command.name === "toggle-site-pause",
+      )?.shortcut;
+      if (!shortcut) return;
+      elements.shortcutHint.textContent = "Pause site: ";
+      const key = document.createElement("kbd");
+      key.textContent = shortcut;
+      elements.shortcutHint.append(key);
+      elements.sitePaused.closest(".switch").title = `Pause this site (${shortcut})`;
+    } catch {
+      // Keyboard shortcuts are optional.
+    }
   }
 
   const tabContext = await getCurrentTabContext();
@@ -755,7 +832,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     await loadSettings();
     wireEvents();
-    await loadTemporaryRevealState();
+    await Promise.all([
+      loadTemporaryRevealState(),
+      checkSiteAccess(),
+      showShortcutHint(),
+    ]);
   } catch {
     document.querySelectorAll("input, select, button").forEach((control) => {
       control.disabled = true;

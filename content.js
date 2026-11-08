@@ -50,6 +50,16 @@ let ambientPaintedSoftness = -1;
 let ambientBuffering = false;
 let ambientPlayerObserver = null;
 let ambientResizeObserver = null;
+let ambientVisibilityObserver = null;
+let ambientPlayerVisible = true;
+let ambientPlayerFullscreenClass = false;
+// Give a newly started video a moment to decode before the first light sample.
+let ambientDeferUntil = 0;
+// Canvases at least ~128x129 stay on the GPU in Chromium. Sampling the video into a
+// tiny region of a GPU canvas avoids copying every full-size frame back to the CPU.
+const AMBIENT_SAMPLE_WIDTH = 48;
+const AMBIENT_SAMPLE_HEIGHT = 27;
+const AMBIENT_SAMPLE_INTERVAL = 66;
 let ambientFrame = 0;
 let ambientLastDraw = 0;
 let ambientSettleUntil = 0;
@@ -109,6 +119,9 @@ function stopYouTubeAmbientLight() {
   ambientPlayerObserver = null;
   ambientResizeObserver?.disconnect();
   ambientResizeObserver = null;
+  ambientVisibilityObserver?.disconnect();
+  ambientVisibilityObserver = null;
+  ambientPlayerVisible = true;
   for (const event of ["playing", "pause", "seeked", "loadeddata"]) {
     ambientVideo?.removeEventListener(event, refreshYouTubeAmbientFrame);
   }
@@ -134,21 +147,22 @@ function stopYouTubeAmbientLight() {
 function isYouTubeAmbientFullscreen(player = ambientPlayer) {
   return Boolean(
     player?.matches(":fullscreen, .ytp-fullscreen") ||
-      player?.closest("ytd-watch-flexy[fullscreen]"),
+    player?.closest("ytd-watch-flexy[fullscreen]"),
   );
 }
 
 function canRenderYouTubeAmbientLight() {
   return Boolean(
     ambientVideo?.isConnected &&
-      !ambientBuffering &&
-      !document.hidden &&
-      (html.classList.contains("yt-page-watch") ||
-        (html.classList.contains("yt-page-home") &&
-          html.classList.contains("yt-ambient-home-enabled"))) &&
-      html.classList.contains("yt-ambient-enabled") &&
-      (!isYouTubeAmbientFullscreen() ||
-        html.classList.contains("yt-ambient-fullscreen-enabled")),
+    !ambientBuffering &&
+    !document.hidden &&
+    ambientPlayerVisible &&
+    (html.classList.contains("yt-page-watch") ||
+      (html.classList.contains("yt-page-home") &&
+        html.classList.contains("yt-ambient-home-enabled"))) &&
+    html.classList.contains("yt-ambient-enabled") &&
+    (!isYouTubeAmbientFullscreen() ||
+      html.classList.contains("yt-ambient-fullscreen-enabled")),
   );
 }
 
@@ -175,9 +189,10 @@ function hideYouTubeAmbientOnEnd() {
 }
 
 function resetYouTubeAmbientFrame() {
+  // Keep the previous video's light and blend into the next one instead of
+  // fading the whole page out and back in between videos.
   suspendYouTubeAmbientFrames();
-  ambientLastDraw = 0;
-  ambientLayer?.classList.remove("is-ready");
+  ambientDeferUntil = performance.now() + 350;
 }
 
 function suspendYouTubeAmbientFrames() {
@@ -188,9 +203,20 @@ function suspendYouTubeAmbientFrames() {
 function paintYouTubeAmbientTexture() {
   if (!ambientContext || !ambientSampleCanvas) return;
   const softness = activeSettings.youtube.ambientSoftness;
-  ambientContext.filter = `blur(${2 + softness * 0.14}px)`;
-  // Blur this 192 x 108 texture before enlarging it. Padding prevents dark seams.
-  ambientContext.drawImage(ambientSampleCanvas, -48, -27, 288, 162);
+  // Grade and blur this 192 x 108 texture once, instead of filtering the
+  // viewport-sized layer on every frame. Padding prevents dark seams.
+  ambientContext.filter = `blur(${2 + softness * 0.14}px) saturate(1.15) brightness(0.85)`;
+  ambientContext.drawImage(
+    ambientSampleCanvas,
+    0,
+    0,
+    AMBIENT_SAMPLE_WIDTH,
+    AMBIENT_SAMPLE_HEIGHT,
+    -48,
+    -27,
+    288,
+    162,
+  );
   ambientContext.filter = "none";
   ambientPaintedSoftness = softness;
 }
@@ -198,7 +224,7 @@ function paintYouTubeAmbientTexture() {
 function drawYouTubeAmbientFrame(now = performance.now()) {
   if (!canRenderYouTubeAmbientLight() || !ambientContext || !ambientSampleContext) return;
   if (ambientVideo.ended || ambientVideo.readyState < 2) return;
-  if (now - ambientLastDraw < 50) return;
+  if (now < ambientDeferUntil || now - ambientLastDraw < AMBIENT_SAMPLE_INTERVAL) return;
   try {
     // A tiny texture removes recognizable scene detail before the CSS blur.
     // Blend over the previous texture for a stable light response at scene cuts.
@@ -206,7 +232,13 @@ function drawYouTubeAmbientFrame(now = performance.now()) {
     ambientSampleContext.globalAlpha = ambientLastDraw
       ? 1 - Math.exp(-Math.min(elapsed, 100) / 450)
       : 1;
-    ambientSampleContext.drawImage(ambientVideo, 0, 0, 48, 27);
+    ambientSampleContext.drawImage(
+      ambientVideo,
+      0,
+      0,
+      AMBIENT_SAMPLE_WIDTH,
+      AMBIENT_SAMPLE_HEIGHT,
+    );
     paintYouTubeAmbientTexture();
     if (!ambientLayer.classList.contains("is-ready"))
       ambientLayer.classList.add("is-ready");
@@ -264,8 +296,9 @@ function mountYouTubeAmbientLayer(host, fullscreen, canvas = null) {
   ambientContext = ambientCanvas.getContext("2d", { alpha: false });
   ambientSampleCanvas = canvas ? ambientHomeSample : document.createElement("canvas");
   if (!canvas) {
-    ambientSampleCanvas.width = 48;
-    ambientSampleCanvas.height = 27;
+    // Only the top-left 48 x 27 region is used; the size keeps it GPU-backed.
+    ambientSampleCanvas.width = 192;
+    ambientSampleCanvas.height = 108;
   }
   ambientSampleContext = ambientSampleCanvas?.getContext("2d", { alpha: false });
   if (canvas) paintYouTubeAmbientTexture();
@@ -355,13 +388,22 @@ function syncYouTubeAmbientLight() {
   video.addEventListener("seeking", suspendYouTubeAmbientFrames);
   video.addEventListener("emptied", resetYouTubeAmbientFrame);
   video.addEventListener("ended", hideYouTubeAmbientOnEnd);
-  ambientPlayerObserver = new MutationObserver((mutations) => {
+  // React only to a swapped video element or a fullscreen change. The player's
+  // controls, captions and progress bar change constantly and are ignored.
+  ambientPlayerFullscreenClass = player.classList.contains("ytp-fullscreen");
+  const observeVideoContainer = () => {
+    const container = video.closest(".html5-video-container");
+    if (container && container !== player) {
+      ambientPlayerObserver.observe(container, { childList: true });
+    }
+  };
+  ambientPlayerObserver = new MutationObserver(() => {
+    const fullscreenClass = player.classList.contains("ytp-fullscreen");
     if (
       player.querySelector("video.html5-main-video") !== ambientVideo ||
-      mutations.some(
-        (mutation) => mutation.type === "attributes" && mutation.target === player,
-      )
+      fullscreenClass !== ambientPlayerFullscreenClass
     ) {
+      ambientPlayerFullscreenClass = fullscreenClass;
       scheduleYouTubePlayerSync();
     }
   });
@@ -369,10 +411,22 @@ function syncYouTubeAmbientLight() {
     attributes: true,
     attributeFilter: ["class"],
     childList: true,
-    subtree: true,
   });
+  observeVideoContainer();
   ambientResizeObserver = new ResizeObserver(updateYouTubeAmbientGeometry);
   ambientResizeObserver.observe(player);
+  if (!fullscreen && typeof IntersectionObserver === "function") {
+    // Pause sampling while the player is scrolled out of view (e.g. reading comments).
+    ambientVisibilityObserver = new IntersectionObserver((entries) => {
+      const visible = entries.at(-1).isIntersecting;
+      if (visible === ambientPlayerVisible) return;
+      ambientPlayerVisible = visible;
+      if (visible) refreshYouTubeAmbientFrame();
+      else stopYouTubeAmbientFrames();
+    });
+    ambientVisibilityObserver.observe(player);
+  }
+  ambientDeferUntil = video.currentTime < 0.5 ? performance.now() + 350 : 0;
   refreshYouTubeAmbientFrame();
   return true;
 }
@@ -380,9 +434,8 @@ function syncYouTubeAmbientLight() {
 function updateYouTubePlayerSize() {
   const watch = document.querySelector("ytd-watch-flexy");
   const enabled =
-    html.classList.contains("yt-page-watch") &&
     html.classList.contains("yt-auto-resize") &&
-    html.classList.contains("yt-hide-rec") &&
+    html.classList.contains("yt-watch-hide-rec") &&
     !watch?.hasAttribute("theater") &&
     !isYouTubeAmbientFullscreen(watch?.querySelector("#movie_player"));
   if (sizedWatch && (sizedWatch !== watch || !enabled)) {
@@ -451,12 +504,28 @@ function containsYouTubePlaylistPanel(node) {
   );
 }
 
+let observedPlaylistTargets = [];
+
 function observeYouTubePlaylistLayout(watchFlexy) {
-  if (observedWatchFlexy === watchFlexy) return;
+  // The playlist only lives in the sidebar or below the video. Watching just those
+  // keeps the player's constant DOM updates (captions, controls) out of this work.
+  const columns = [
+    watchFlexy?.querySelector("#secondary"),
+    watchFlexy?.querySelector("#below"),
+  ];
+  const targets = !watchFlexy ? [] : columns.every(Boolean) ? columns : [watchFlexy];
+  if (
+    observedWatchFlexy === watchFlexy &&
+    targets.length === observedPlaylistTargets.length &&
+    targets.every((target, index) => target === observedPlaylistTargets[index])
+  ) {
+    return;
+  }
 
   playlistLayoutObserver?.disconnect();
   playlistLayoutObserver = null;
   observedWatchFlexy = watchFlexy;
+  observedPlaylistTargets = targets;
 
   if (!watchFlexy || typeof MutationObserver === "undefined") return;
 
@@ -469,10 +538,9 @@ function observeYouTubePlaylistLayout(watchFlexy) {
 
     if (playlistChanged) scheduleYouTubePlaylistPlacement(3);
   });
-  playlistLayoutObserver.observe(watchFlexy, {
-    childList: true,
-    subtree: true,
-  });
+  for (const target of targets) {
+    playlistLayoutObserver.observe(target, { childList: true, subtree: true });
+  }
 }
 
 function syncYouTubePlaylistPlacement() {
@@ -480,9 +548,8 @@ function syncYouTubePlaylistPlacement() {
 
   const shouldStackPlaylist =
     html.classList.contains("mindful-youtube") &&
-    html.classList.contains("yt-page-watch") &&
-    html.classList.contains("yt-hide-rec") &&
-    !html.classList.contains("yt-hide-playlists");
+    html.classList.contains("yt-watch-hide-rec") &&
+    !html.classList.contains("yt-watch-hide-playlists");
   const watchFlexy =
     document.querySelector("ytd-watch-flexy[video-id]") ||
     document.querySelector("ytd-watch-flexy");
@@ -529,12 +596,12 @@ function syncYouTubeHomeState() {
   const existing = document.getElementById("mfc-home-state");
   const showState =
     html.classList.contains("mindful-youtube") &&
-    html.classList.contains("yt-page-home") &&
-    html.classList.contains("yt-hide-rec");
+    html.classList.contains("yt-home-hide-rec");
   const home = document.querySelector('ytd-browse[page-subtype="home"]');
   if (!showState || !home) {
     existing?.remove();
-    return !showState;
+    // Only keep retrying while Home is the page we expect to appear.
+    return !(showState && html.classList.contains("yt-page-home"));
   }
   if (existing?.parentElement === home) return true;
   existing?.remove();
@@ -599,6 +666,17 @@ function scheduleYouTubePlaylistPlacement(attempts = 20) {
   playlistLayoutTimer = setTimeout(run, 0);
 }
 
+function shouldOpenShortsInPlayer(settings = activeSettings) {
+  return Boolean(
+    settings.enabled &&
+    settingsHelper.getCurrentSite(location.hostname) === "youtube" &&
+    !settings.pausedSites?.[location.hostname] &&
+    settings.youtube.enabled &&
+    settings.youtube.shortsInPlayer &&
+    !temporaryReveals.has("shorts"),
+  );
+}
+
 function applySettings(settings = {}) {
   const normalized = settingsHelper.normalizeSettings(settings);
   const site = settingsHelper.getCurrentSite(location.hostname);
@@ -615,6 +693,14 @@ function applySettings(settings = {}) {
 
   if (normalized.enabled && site && !paused) {
     addClassWhen(normalized.hidePromotedContent, "hide-promoted-content");
+    if (shouldOpenShortsInPlayer(normalized)) {
+      const watchUrl = settingsHelper.getShortsWatchUrl(location.href);
+      // Leave the endless Shorts feed for the same video in the regular player.
+      if (watchUrl) {
+        location.replace(watchUrl);
+        return;
+      }
+    }
     if (site === "youtube" && normalized.youtube.enabled) {
       const pageSettings = normalized.youtube.pages[page];
       const safeMode = normalized.youtube.safeMode;
@@ -635,6 +721,23 @@ function applySettings(settings = {}) {
       addClassWhen(
         pageSettings.hideShorts && !temporaryReveals.has("shorts"),
         "yt-hide-shorts",
+      );
+      // Page-anchored copies of the rules: CSS scopes them to each page's own
+      // element, so they stay correct while YouTube swaps pages after the URL.
+      const { watch, home } = normalized.youtube.pages;
+      const revealed = (feature) => temporaryReveals.has(feature);
+      addClassWhen(
+        watch.hideRecommendations && !revealed("recommendations"),
+        "yt-watch-hide-rec",
+      );
+      addClassWhen(
+        watch.hidePlaylists && !revealed("playlists"),
+        "yt-watch-hide-playlists",
+      );
+      addClassWhen(watch.hideComments && !revealed("comments"), "yt-watch-hide-comments");
+      addClassWhen(
+        home.hideRecommendations && !revealed("recommendations"),
+        "yt-home-hide-rec",
       );
       if (!safeMode) {
         addClassWhen(normalized.youtube.floatingSidebar, "yt-float-menu");
@@ -757,7 +860,11 @@ function watchYouTubeNavigation() {
   const handleNavigation = () => {
     if (location.href === activeUrl) return;
     activeUrl = location.href;
+    // "Show Shorts once" lasts while you keep swiping through Shorts.
+    const keepShorts =
+      temporaryReveals.has("shorts") && settingsHelper.getShortsWatchUrl(location.href);
     temporaryReveals.clear();
+    if (keepShorts) temporaryReveals.add("shorts");
     applySettings(activeSettings);
   };
 
@@ -780,6 +887,22 @@ function watchYouTubeNavigation() {
     scheduleYouTubePlayerSync();
     scheduleYouTubePlaylistPlacement();
   });
+  // Catch Shorts links before YouTube's router opens the swipe feed.
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!shouldOpenShortsInPlayer()) return;
+      const link = event.target?.closest?.('a[href*="/shorts/"]');
+      const watchUrl = link && settingsHelper.getShortsWatchUrl(link.href);
+      if (!watchUrl) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      location.assign(watchUrl);
+    },
+    true,
+  );
   window.addEventListener("popstate", handleNavigation);
   window.addEventListener("hashchange", handleNavigation);
   window.addEventListener("resize", () => {

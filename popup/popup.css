@@ -539,6 +539,10 @@ select:hover,
 .color-row + .color-row {
   border-top: 1px solid var(--border);
 }
+.global-rule-list {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+}
 .show-once-panel {
   margin: 9px 0 3px;
   padding: 10px;
@@ -664,6 +668,57 @@ input[type="color"]::-webkit-color-swatch {
 }
 .button:hover {
   border-color: var(--danger);
+}
+.button.danger.armed {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--surface);
+  font-weight: 650;
+}
+.access-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+.access-banner > div {
+  flex: 1;
+  min-width: 0;
+}
+.access-banner strong,
+.access-banner span {
+  display: block;
+}
+.access-banner strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+.access-banner span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.button.primary {
+  flex-shrink: 0;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 650;
+}
+.button.primary:hover {
+  border-color: var(--accent-text);
+}
+.shortcut-hint kbd {
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 9px;
 }
 .app-footer {
   display: flex;

@@ -73,6 +73,14 @@
         </div>
       </section>
 
+      <section class="panel access-banner" id="accessBanner" hidden>
+        <div>
+          <strong>Allow site access</strong>
+          <span>MindFulCloud needs permission to run on YouTube and Pinterest.</span>
+        </div>
+        <button class="button primary" id="grantAccess" type="button">Allow</button>
+      </section>
+
       <div class="section-heading platform-heading">
         <div>
           <h2>Your space</h2>
@@ -337,6 +345,21 @@
                   </button>
                 </div>
               </div>
+              <div class="rule-list global-rule-list">
+                <label class="row">
+                  <span class="setting-copy">
+                    <strong>Play Shorts as regular videos</strong>
+                    <small
+                      >Open Shorts links in the normal player, without the swipe
+                      feed</small
+                    >
+                  </span>
+                  <span class="switch">
+                    <input type="checkbox" id="ytShortsInPlayer" />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+              </div>
             </section>
             <section
               class="youtube-panel"
@@ -502,7 +525,8 @@
       </section>
 
       <footer class="app-footer">
-        <span>Made for a quieter web.</span><span>Settings stay on this device</span>
+        <span class="shortcut-hint" id="shortcutHint">Made for a quieter web.</span
+        ><span>Settings stay on this device</span>
       </footer>
 
       <p class="status-message" id="statusMessage" role="status"></p>

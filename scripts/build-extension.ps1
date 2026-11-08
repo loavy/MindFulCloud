@@ -9,7 +9,7 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $dist = Join-Path $root "dist"
 $distRoot = [System.IO.Path]::GetFullPath($dist)
 $targets = if ($Target -eq "all") { @("chrome", "firefox", "google") } else { @($Target) }
-$items = @("content.js", "icons", "popup", "shared", "styles")
+$items = @("background.js", "content.js", "icons", "popup", "shared", "styles")
 
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem

@@ -250,6 +250,11 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
   assert.equal(backdrop.height, 900);
   assert.equal(backdrop.left, 0);
   assert.equal(backdrop.top, 0);
+  assert.equal(
+    await evaluate(`document.querySelector('.mfc-ambient-player-fill').hidden`),
+    true,
+    "A video that fills the player needs only the page extension",
+  );
   assert.ok(
     // The canvas carries the 0.85 brightness grade, so pure red reads about 217.
     (await evaluate(`sampleLight()[0]`)) > 200,
@@ -338,9 +343,15 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
   await until(
     `!!document.querySelector('ytd-watch-flexy').style.getPropertyValue('--mfc-player-width')`,
   );
-  await evaluate(
-    `document.querySelector('#movie_player').classList.add('ytp-fullscreen')`,
-  );
+  await evaluate(`
+    const fullscreenPlayer = document.querySelector('#movie_player');
+    const fullscreenWatch = fullscreenPlayer.closest('ytd-watch-flexy');
+    fullscreenWatch.setAttribute('fullscreen', '');
+    fullscreenPlayer.style.position = 'relative';
+    fullscreenPlayer.style.height = '420px';
+    fullscreenPlayer.classList.add('ytp-fullscreen');
+    testVideo.style.cssText = 'position:absolute;width:100%;height:100%;object-fit:contain';
+  `);
   await until(`!document.querySelector('#mfc-ambient-light-layer')`);
   await evaluate(
     `applySettings({...activeSettings,youtube:{...activeSettings.youtube,ambientLightFullscreen:true}})`,
@@ -353,9 +364,12 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
     "none",
     "Fullscreen light cannot cover the video picture",
   );
-  await evaluate(
-    `document.querySelector('#movie_player').classList.remove('ytp-fullscreen')`,
-  );
+  await evaluate(`
+    fullscreenWatch.removeAttribute('fullscreen');
+    fullscreenPlayer.classList.remove('ytp-fullscreen');
+    fullscreenPlayer.style.height = '360px';
+    testVideo.style.cssText = 'position:absolute;width:640px;height:360px;left:20px';
+  `);
   await until(`!!document.querySelector('html > #mfc-ambient-light-layer')`);
   await viewport(1440);
   await evaluate(`
@@ -380,6 +394,58 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
     "Portrait videos retain their natural shape",
   );
   assert.ok(portrait.height < 700, "Portrait videos fit within the available height");
+  await evaluate(`
+    testVideo.style.left = '0';
+    testVideo.style.objectFit = 'contain';
+    applySettings({...activeSettings,youtube:{...activeSettings.youtube,autoResizeVideo:false}});
+    for (const [x, y, color] of [[0,0,'#f00'],[45,0,'#00f'],[0,80,'#ff0'],[45,80,'#0f0']]) {
+      lightContext.fillStyle = color;
+      lightContext.fillRect(x,y,45,80);
+    }
+    testVideo.srcObject.getVideoTracks()[0].requestFrame?.();
+    window.readExtension = (canvas, x, y) => Array.from(
+      canvas.getContext('2d').getImageData(
+        Math.floor(x * canvas.width / ambientGeometry.width),
+        Math.floor(y * canvas.height / ambientGeometry.height), 1, 1
+      ).data
+    );
+    window.extensionEdges = () => {
+      const player = document.querySelector('#movie_player').getBoundingClientRect();
+      const canvas = document.querySelector('.mfc-ambient-player-fill canvas');
+      const upper = player.top + player.height * 0.25;
+      const lower = player.top + player.height * 0.75;
+      return [
+        readExtension(canvas, player.left + 40, upper),
+        readExtension(canvas, player.right - 40, upper),
+        readExtension(canvas, player.left + 40, lower),
+        readExtension(canvas, player.right - 40, lower),
+      ];
+    };
+  `);
+  const extensionMatches = `(() => {
+    const fill = document.querySelector('.mfc-ambient-player-fill');
+    return !fill.hidden && extensionEdges().map(rgb => rgb.slice(0, 3).map(c => c > 140 ? 1 : 0).join('')).join(',') === '100,001,110,010';
+  })()`;
+  await until(extensionMatches).catch(async (error) => {
+    const edges = await evaluate(`extensionEdges()`);
+    error.message += ` (bar pixels: ${JSON.stringify(edges)})`;
+    throw error;
+  });
+  assert.notEqual(
+    await computed(".mfc-ambient-player-fill", "clipPath"),
+    "none",
+    "Windowed bars leave the video picture clear",
+  );
+  assert.equal(
+    await computed(".mfc-ambient-player-fill", "pointerEvents"),
+    "none",
+    "The player stays interactive",
+  );
+  await screenshot("layout-youtube-edge-extension");
+  await evaluate(
+    `applySettings({...activeSettings,youtube:{...activeSettings.youtube,autoResizeVideo:true}})`,
+  );
+  await until(`document.querySelector('.mfc-ambient-player-fill').hidden`);
   await evaluate(
     `applySettings({...activeSettings,youtube:{...activeSettings.youtube,ambientLight:false}})`,
   );
@@ -415,6 +481,13 @@ module.exports = async function checkLayouts({ cdp, evaluate, until, root, outpu
     await evaluate(`ambientVideo === null && ambientFrame === 0`),
     true,
     "Home reuses the video colors without keeping a renderer running",
+  );
+  assert.equal(
+    await evaluate(
+      `document.querySelector('#mfc-ambient-light-layer').classList.contains('is-home-background')`,
+    ),
+    true,
+    "Home uses the soft backdrop after leaving Watch",
   );
   assert.ok(
     await evaluate(`sampleLight().slice(0,3).some(channel => channel > 20)`),

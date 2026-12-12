@@ -313,7 +313,7 @@ html.mindful-youtube .ytp-scrubber-button {
   background: var(--yt-scrubber-color) !important;
 }
 
-/* One continuous backdrop, with YouTube's own bounded glow suppressed. */
+/* The extension supplies Watch's backdrop and player bars. */
 html:is(.mindful-youtube, .mindful-youtube-safe).yt-ambient-enabled.yt-page-watch
   :is(#cinematics, #cinematic-container, .ytp-ambient-mode-container) {
   display: none !important;
@@ -336,42 +336,56 @@ html:has(> #mfc-ambient-light-layer.is-page-background)
   ) {
   background-color: transparent !important;
 }
-#mfc-ambient-light-layer {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
+#mfc-ambient-light-layer,
+.mfc-ambient-player-fill {
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
   transition: opacity 600ms ease;
   contain: strict;
 }
-#mfc-ambient-light-layer.is-ready {
+#mfc-ambient-light-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+#mfc-ambient-light-layer.is-ready,
+.mfc-ambient-player-fill.is-ready {
   opacity: var(--mfc-ambient-opacity, 0.6);
 }
-#mfc-ambient-light-layer canvas {
+#mfc-ambient-light-layer canvas,
+.mfc-ambient-player-fill canvas {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#mfc-ambient-light-layer.is-home-background canvas {
   inset: -40vmax;
   width: calc(100% + 80vmax);
   height: calc(100% + 80vmax);
-  object-fit: fill;
-  /* Color grading is baked into the small canvas; no filter on this huge layer. */
 }
-#mfc-ambient-light-layer::after {
+#mfc-ambient-light-layer.is-page-background::after {
   content: "";
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at 50% 30%, transparent 15%, rgb(0 0 0 / 0.2) 100%);
 }
-#mfc-ambient-light-layer.is-fullscreen-background {
+#mfc-ambient-light-layer.is-fullscreen-background,
+.mfc-ambient-player-fill {
   position: absolute;
-  z-index: 1;
+  inset: 0;
+  z-index: 0;
+}
+.mfc-ambient-player-fill canvas {
+  inset: auto;
 }
 html.mindful-youtube.yt-ambient-enabled #movie_player {
   box-shadow: 0 10px 36px rgb(0 0 0 / 0.25);
 }
 @media (prefers-reduced-motion: reduce) {
-  #mfc-ambient-light-layer {
+  #mfc-ambient-light-layer,
+  .mfc-ambient-player-fill {
     transition: none;
   }
 }

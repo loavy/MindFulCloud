@@ -1,6 +1,6 @@
 {
   "name": "mindfulcloud",
-  "version": "7.14.0",
+  "version": "7.15.1",
   "private": true,
   "description": "A lightweight browser extension for calmer YouTube and Pinterest pages.",
   "scripts": {

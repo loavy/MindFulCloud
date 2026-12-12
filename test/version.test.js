@@ -4,13 +4,13 @@ const path = require("node:path");
 const test = require("node:test");
 
 const root = path.join(__dirname, "..");
-const expectedVersion = "7.14.0";
+const expectedVersion = "7.15.1";
 
 function readJson(file) {
   return JSON.parse(readFileSync(path.join(root, file), "utf8"));
 }
 
-test("release metadata consistently reports version 7.14.0", () => {
+test(`release metadata consistently reports version ${expectedVersion}`, () => {
   assert.equal(readJson("package.json").version, expectedVersion);
   assert.equal(readJson("package-lock.json").version, expectedVersion);
   assert.equal(readJson("package-lock.json").packages[""].version, expectedVersion);
@@ -24,8 +24,8 @@ test("release metadata consistently reports version 7.14.0", () => {
   }
 
   const readme = readFileSync(path.join(root, "README.md"), "utf8");
-  assert.match(readme, /alt="Version 7\.14\.0"/u);
-  assert.match(readme, /badge\/version-7\.14\.0-/u);
+  assert.ok(readme.includes(`alt="Version ${expectedVersion}"`), "README badge alt text");
+  assert.ok(readme.includes(`badge/version-${expectedVersion}-`), "README badge URL");
 });
 
 test("browser packages exclude Music and reference only existing assets", () => {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MindFulCloud",
-  "version": "7.14.0",
+  "version": "7.15.1",
   "description": "Create a calmer YouTube and Pinterest experience.",
   "permissions": ["storage", "activeTab"],
   "host_permissions": [

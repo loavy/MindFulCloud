@@ -14,7 +14,7 @@ Hide what pulls you in, keep what you came for.
   <a href="https://addons.mozilla.org/en-GB/firefox/addon/mindfulcloud/"><img alt="Get it on Firefox Add-ons" src="https://img.shields.io/badge/Firefox_Add--ons-install-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white"></a>
 </p>
 <p>
-  <img alt="Version 7.14.0" src="https://img.shields.io/badge/version-7.14.0-4E7A51?style=flat-square">
+  <img alt="Version 7.15.1" src="https://img.shields.io/badge/version-7.15.1-4E7A51?style=flat-square">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-34A853?style=flat-square">
   <img alt="No tracking" src="https://img.shields.io/badge/privacy-no_tracking-18A058?style=flat-square">
   <img alt="No dependencies at runtime" src="https://img.shields.io/badge/runtime_dependencies-0-6E7F6A?style=flat-square">
@@ -40,7 +40,7 @@ Hide what pulls you in, keep what you came for.
 |                                                                                                                                                          |                                                                                                                                |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | 🧘 **Hide the pull**<br>Remove the Home feed, recommendations, comments, playlists and Shorts, with separate rules for Home, Watch, Search and Channels. | 🎬 **Shorts without the swipe**<br>Shorts links open in the regular player, so one video stays one video.                      |
-| 🌅 **Ambient light**<br>Soft colors from the video spread across the whole page, and can follow you back to Home.                                        | 🖥️ **Fit video to window**<br>With recommendations hidden, the player grows to fill the space while keeping its title in view. |
+| 🌅 **Ambient light**<br>The picture extends beyond the video's edges, and its colors can follow you back to Home.                                        | 🖥️ **Fit video to window**<br>With recommendations hidden, the player grows to fill the space while keeping its title in view. |
 | 👀 **Show once**<br>Peek at hidden content in the current tab without changing your saved rules.                                                         | ⏸️ **Pause in one keystroke**<br>Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> to pause or resume the current site.       |
 | 🎨 **Make it yours**<br>Videos per row, floating sidebar, custom progress-bar colors, and a dark theme for Pinterest.                                    | 🔒 **Private by design**<br>No account, no analytics, no network requests. Your settings never leave your browser.             |
 
@@ -134,9 +134,10 @@ empty your Home page.
 - **Fit video to window** sizes the player to the screen when recommendations are
   hidden. Choose a maximum width from 960 to 1600 px and the spacing above the player.
   Portrait videos keep their shape, and theater and fullscreen use YouTube's own sizing.
-- **Ambient light** spreads soft, blended video colors across the page. Adjust
-  brightness and softness, light the space around a fullscreen video, and choose
-  **Also on Home / For you** to carry the last video's colors back to Home.
+- **Ambient light** extends the video from its edges into the page and any bars
+  around the picture. Adjust brightness and softness, enable it in fullscreen,
+  or choose **Also on Home / For you** to carry a soft blur of the last video onto
+  the Home feed.
   It pauses while the video buffers or is scrolled out of view, and blends smoothly
   from one video to the next.
 

@@ -41,11 +41,16 @@ let playlistLayoutTimer = null;
 let ambientPlayer = null;
 let ambientHost = null;
 let ambientVideo = null;
+let ambientMode = null;
 let ambientLayer = null;
 let ambientCanvas = null;
 let ambientContext = null;
 let ambientSampleCanvas = null;
 let ambientSampleContext = null;
+let ambientExtensionContext = null;
+let ambientPlayerFill = null;
+let ambientPlayerFillContext = null;
+let ambientGeometry = null;
 let ambientPaintedSoftness = -1;
 let ambientBuffering = false;
 let ambientPlayerObserver = null;
@@ -55,16 +60,16 @@ let ambientPlayerVisible = true;
 let ambientPlayerFullscreenClass = false;
 // Give a newly started video a moment to decode before the first light sample.
 let ambientDeferUntil = 0;
-// Canvases at least ~128x129 stay on the GPU in Chromium. Sampling the video into a
-// tiny region of a GPU canvas avoids copying every full-size frame back to the CPU.
-const AMBIENT_SAMPLE_WIDTH = 48;
-const AMBIENT_SAMPLE_HEIGHT = 27;
+const AMBIENT_SAMPLE_WIDTH = 192;
+const AMBIENT_SAMPLE_HEIGHT = 108;
 const AMBIENT_SAMPLE_INTERVAL = 66;
+const AMBIENT_EXTENSION_WIDTH = 320;
+const AMBIENT_EXTENSION_HEIGHT = 180;
+const AMBIENT_EXTENSION_PADDING = 24;
 let ambientFrame = 0;
 let ambientLastDraw = 0;
 let ambientSettleUntil = 0;
 // Keep only the latest tiny texture in this tab's memory, never in storage.
-let ambientHomeCanvas = null;
 let ambientHomeSample = null;
 let observedMiniPlayer = null;
 let miniPlayerObserver = null;
@@ -115,6 +120,9 @@ function stopYouTubeAmbientFrames() {
 
 function stopYouTubeAmbientLight() {
   stopYouTubeAmbientFrames();
+  if (ambientMode === "watch") {
+    window.removeEventListener("scroll", updateYouTubeAmbientGeometry);
+  }
   ambientPlayerObserver?.disconnect();
   ambientPlayerObserver = null;
   ambientResizeObserver?.disconnect();
@@ -130,14 +138,20 @@ function stopYouTubeAmbientLight() {
   ambientVideo?.removeEventListener("emptied", resetYouTubeAmbientFrame);
   ambientVideo?.removeEventListener("ended", hideYouTubeAmbientOnEnd);
   ambientLayer?.remove();
+  ambientPlayerFill?.remove();
   ambientPlayer = null;
   ambientHost = null;
   ambientVideo = null;
+  ambientMode = null;
   ambientLayer = null;
   ambientCanvas = null;
   ambientContext = null;
   ambientSampleCanvas = null;
   ambientSampleContext = null;
+  ambientExtensionContext = null;
+  ambientPlayerFill = null;
+  ambientPlayerFillContext = null;
+  ambientGeometry = null;
   ambientPaintedSoftness = -1;
   ambientBuffering = false;
   ambientLastDraw = 0;
@@ -167,25 +181,91 @@ function canRenderYouTubeAmbientLight() {
 }
 
 function updateYouTubeAmbientGeometry() {
-  if (!ambientLayer || !ambientVideo) return;
-  // In fullscreen, light fills only the bars around the actual video picture.
-  // Clip a rectangular hole out of the backdrop so it never tints the video.
-  if (isYouTubeAmbientFullscreen()) {
-    const rect = ambientPlayer.getBoundingClientRect();
-    const ratio = ambientVideo.videoWidth / ambientVideo.videoHeight || 16 / 9;
-    const width = Math.min(rect.width, rect.height * ratio);
-    const height = Math.min(rect.height, rect.width / ratio);
-    const x = (rect.width - width) / 2;
-    const y = (rect.height - height) / 2;
-    ambientLayer.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x}px ${y}px, ${x}px ${y + height}px, ${x + width}px ${y + height}px, ${x + width}px ${y}px, ${x}px ${y}px)`;
-  } else {
-    ambientLayer.style.removeProperty("clip-path");
+  if (!ambientVideo?.videoWidth || !ambientPlayerVisible || ambientMode === "home")
+    return;
+  const surface = ambientLayer.getBoundingClientRect();
+  const player = ambientPlayer.getBoundingClientRect();
+  const video = ambientVideo.getBoundingClientRect();
+  if (
+    !surface.width ||
+    !surface.height ||
+    !player.width ||
+    !player.height ||
+    !video.width ||
+    !video.height
+  )
+    return;
+
+  // YouTube usually sizes the video element to the picture. When object-fit
+  // adds bars inside that element, center the light on the contained picture.
+  const ratio = ambientVideo.videoWidth / ambientVideo.videoHeight;
+  const contained = getComputedStyle(ambientVideo).objectFit === "contain";
+  const width = contained ? Math.min(video.width, video.height * ratio) : video.width;
+  const height = contained ? Math.min(video.height, video.width / ratio) : video.height;
+  const left = video.left + (video.width - width) / 2;
+  const top = video.top + (video.height - height) / 2;
+  const x = left - surface.left;
+  const y = top - surface.top;
+  const key = [
+    surface.width,
+    surface.height,
+    x,
+    y,
+    width,
+    height,
+    player.left - surface.left,
+    player.top - surface.top,
+    player.width,
+    player.height,
+  ].join(",");
+  if (key === ambientGeometry?.key) return;
+  ambientGeometry = {
+    key,
+    width: surface.width,
+    height: surface.height,
+    x,
+    y,
+    pictureWidth: width,
+    pictureHeight: height,
+  };
+
+  const fill = ambientPlayerFill || ambientLayer;
+  const gap = [
+    left - player.left,
+    top - player.top,
+    player.right - (left + width),
+    player.bottom - (top + height),
+  ];
+  const hasBars = gap.some((edge) => edge > 1);
+  const clipBox = ambientPlayerFill ? player : surface;
+  if (hasBars) {
+    // Keep the canvas out of the visible picture, including on videos whose
+    // object-fit bars are inside the video element itself.
+    const x1 = Math.max(0, left - clipBox.left);
+    const y1 = Math.max(0, top - clipBox.top);
+    const x2 = Math.min(clipBox.width, left + width - clipBox.left);
+    const y2 = Math.min(clipBox.height, top + height - clipBox.top);
+    fill.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x1}px ${y1}px, ${x1}px ${y2}px, ${x2}px ${y2}px, ${x2}px ${y1}px, ${x1}px ${y1}px)`;
   }
+  if (ambientPlayerFill) {
+    fill.hidden = !hasBars || !ambientPlayerFillContext;
+    if (!fill.hidden) {
+      const style = ambientPlayerFillContext.canvas.style;
+      style.left = `${surface.left - player.left}px`;
+      style.top = `${surface.top - player.top}px`;
+      style.width = `${surface.width}px`;
+      style.height = `${surface.height}px`;
+    }
+  } else {
+    fill.style.visibility = hasBars ? "" : "hidden";
+  }
+  if (ambientLastDraw) paintYouTubeAmbientTexture();
 }
 
 function hideYouTubeAmbientOnEnd() {
   stopYouTubeAmbientFrames();
   ambientLayer?.classList.remove("is-ready");
+  ambientPlayerFill?.classList.remove("is-ready");
 }
 
 function resetYouTubeAmbientFrame() {
@@ -200,25 +280,83 @@ function suspendYouTubeAmbientFrames() {
   stopYouTubeAmbientFrames();
 }
 
-function paintYouTubeAmbientTexture() {
-  if (!ambientContext || !ambientSampleCanvas) return;
-  const softness = activeSettings.youtube.ambientSoftness;
-  // Grade and blur this 192 x 108 texture once, instead of filtering the
-  // viewport-sized layer on every frame. Padding prevents dark seams.
-  ambientContext.filter = `blur(${2 + softness * 0.14}px) saturate(1.15) brightness(0.85)`;
-  ambientContext.drawImage(
-    ambientSampleCanvas,
-    0,
-    0,
+function getYouTubeAmbientSlices(start, size, sourceSize, limit) {
+  const end = start + size;
+  const first = Math.min(-AMBIENT_EXTENSION_PADDING, start - size / 2);
+  const last = Math.max(limit + AMBIENT_EXTENSION_PADDING, end + size / 2);
+  const band = sourceSize * 0.28;
+  return [
+    { start: first, size: start - first, source: 0, length: band, flip: true },
+    { start, size, source: 0, length: sourceSize, flip: false },
+    { start: end, size: last - end, source: sourceSize - band, length: band, flip: true },
+  ];
+}
+
+function paintYouTubeAmbientExtension(softness) {
+  const context = ambientExtensionContext;
+  const { width, height, x, y, pictureWidth, pictureHeight } = ambientGeometry;
+  const scaleX = AMBIENT_EXTENSION_WIDTH / width;
+  const scaleY = AMBIENT_EXTENSION_HEIGHT / height;
+  const padding = AMBIENT_EXTENSION_PADDING;
+  const columns = getYouTubeAmbientSlices(
+    x * scaleX,
+    pictureWidth * scaleX,
     AMBIENT_SAMPLE_WIDTH,
-    AMBIENT_SAMPLE_HEIGHT,
-    -48,
-    -27,
-    288,
-    162,
+    AMBIENT_EXTENSION_WIDTH,
   );
+  const rows = getYouTubeAmbientSlices(
+    y * scaleY,
+    pictureHeight * scaleY,
+    AMBIENT_SAMPLE_HEIGHT,
+    AMBIENT_EXTENSION_HEIGHT,
+  );
+  // Mirror a narrow band out from each edge. The stretch runs away from
+  // the picture, so shapes and colors stay aligned along the edge.
+  for (const column of columns) {
+    for (const row of rows) {
+      context.setTransform(
+        column.flip ? -1 : 1,
+        0,
+        0,
+        row.flip ? -1 : 1,
+        padding + column.start + (column.flip ? column.size : 0),
+        padding + row.start + (row.flip ? row.size : 0),
+      );
+      context.drawImage(
+        ambientSampleCanvas,
+        column.source,
+        row.source,
+        column.length,
+        row.length,
+        0,
+        0,
+        column.size,
+        row.size,
+      );
+    }
+  }
+  ambientContext.filter = `blur(${0.8 + softness * 0.045}px) saturate(1.15) brightness(0.85)`;
+  ambientContext.drawImage(context.canvas, -padding, -padding);
+  if (ambientPlayerFill && !ambientPlayerFill.hidden) {
+    // Reuse the page texture so the bands meet the light outside the player.
+    ambientPlayerFillContext.drawImage(ambientCanvas, 0, 0);
+  }
+}
+
+function paintYouTubeAmbientTexture() {
+  if (!ambientContext || !ambientSampleCanvas) return false;
+  const softness = activeSettings.youtube.ambientSoftness;
+  if (ambientMode === "home") {
+    // Home keeps the soft, full-page wash. Overscan keeps the blur clear of the edges.
+    ambientContext.filter = `blur(${2 + softness * 0.14}px) saturate(1.15) brightness(0.85)`;
+    ambientContext.drawImage(ambientSampleCanvas, -48, -27, 288, 162);
+  } else {
+    if (!ambientExtensionContext || !ambientGeometry) return false;
+    paintYouTubeAmbientExtension(softness);
+  }
   ambientContext.filter = "none";
   ambientPaintedSoftness = softness;
+  return true;
 }
 
 function drawYouTubeAmbientFrame(now = performance.now()) {
@@ -226,11 +364,11 @@ function drawYouTubeAmbientFrame(now = performance.now()) {
   if (ambientVideo.ended || ambientVideo.readyState < 2) return;
   if (now < ambientDeferUntil || now - ambientLastDraw < AMBIENT_SAMPLE_INTERVAL) return;
   try {
-    // A tiny texture removes recognizable scene detail before the CSS blur.
-    // Blend over the previous texture for a stable light response at scene cuts.
+    // Watch follows the current frame closely. Home blends changes more slowly.
     const elapsed = ambientLastDraw ? now - ambientLastDraw : 0;
+    const blendTime = ambientMode === "home" ? 450 : 140;
     ambientSampleContext.globalAlpha = ambientLastDraw
-      ? 1 - Math.exp(-Math.min(elapsed, 100) / 450)
+      ? 1 - Math.exp(-Math.min(elapsed, 100) / blendTime)
       : 1;
     ambientSampleContext.drawImage(
       ambientVideo,
@@ -239,15 +377,15 @@ function drawYouTubeAmbientFrame(now = performance.now()) {
       AMBIENT_SAMPLE_WIDTH,
       AMBIENT_SAMPLE_HEIGHT,
     );
-    paintYouTubeAmbientTexture();
-    if (!ambientLayer.classList.contains("is-ready"))
-      ambientLayer.classList.add("is-ready");
-    ambientHomeCanvas = ambientCanvas;
+    if (!paintYouTubeAmbientTexture()) return;
+    ambientLayer.classList.add("is-ready");
+    ambientPlayerFill?.classList.add("is-ready");
     ambientHomeSample = ambientSampleCanvas;
     ambientLastDraw = now;
   } catch {
     // Unsupported/protected video should leave the page's normal backdrop intact.
     ambientLayer.classList.remove("is-ready");
+    ambientPlayerFill?.classList.remove("is-ready");
   } finally {
     ambientSampleContext.globalAlpha = 1;
   }
@@ -270,6 +408,8 @@ function startYouTubeAmbientFrames() {
 function refreshYouTubeAmbientFrame(event) {
   if (["playing", "loadeddata", "seeked"].includes(event?.type)) ambientBuffering = false;
   if (ambientVideo?.paused) stopYouTubeAmbientFrames();
+  updateYouTubePlayerSize();
+  updateYouTubeAmbientGeometry();
   if (
     ambientSampleCanvas &&
     ambientPaintedSoftness !== activeSettings.youtube.ambientSoftness
@@ -277,33 +417,54 @@ function refreshYouTubeAmbientFrame(event) {
     paintYouTubeAmbientTexture();
   }
   ambientSettleUntil = performance.now() + 1800;
-  updateYouTubePlayerSize();
-  updateYouTubeAmbientGeometry();
   startYouTubeAmbientFrames();
 }
 
-function mountYouTubeAmbientLayer(host, fullscreen, canvas = null) {
+function createYouTubeAmbientCanvas(width, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+function mountYouTubeAmbientLayer(host, mode, sample = null) {
   document.getElementById("mfc-ambient-light-layer")?.remove();
+  ambientMode = mode;
   ambientLayer = document.createElement("div");
   ambientLayer.id = "mfc-ambient-light-layer";
-  ambientLayer.className = fullscreen ? "is-fullscreen-background" : "is-page-background";
+  ambientLayer.className =
+    mode === "fullscreen" ? "is-fullscreen-background" : "is-page-background";
+  ambientLayer.classList.toggle("is-home-background", mode === "home");
   ambientLayer.setAttribute("aria-hidden", "true");
-  ambientCanvas = canvas || document.createElement("canvas");
-  if (!canvas) {
-    ambientCanvas.width = 192;
-    ambientCanvas.height = 108;
-  }
+  const width = mode === "home" ? AMBIENT_SAMPLE_WIDTH : AMBIENT_EXTENSION_WIDTH;
+  const height = mode === "home" ? AMBIENT_SAMPLE_HEIGHT : AMBIENT_EXTENSION_HEIGHT;
+  ambientCanvas = createYouTubeAmbientCanvas(width, height);
   ambientContext = ambientCanvas.getContext("2d", { alpha: false });
-  ambientSampleCanvas = canvas ? ambientHomeSample : document.createElement("canvas");
-  if (!canvas) {
-    // Only the top-left 48 x 27 region is used; the size keeps it GPU-backed.
-    ambientSampleCanvas.width = 192;
-    ambientSampleCanvas.height = 108;
-  }
-  ambientSampleContext = ambientSampleCanvas?.getContext("2d", { alpha: false });
-  if (canvas) paintYouTubeAmbientTexture();
+  ambientSampleCanvas =
+    sample || createYouTubeAmbientCanvas(AMBIENT_SAMPLE_WIDTH, AMBIENT_SAMPLE_HEIGHT);
+  ambientSampleContext = ambientSampleCanvas.getContext("2d", { alpha: false });
   ambientLayer.append(ambientCanvas);
-  host.append(ambientLayer);
+  // Put the in-player light just above the video and below the controls.
+  const afterVideo =
+    ambientPlayer?.querySelector(":scope > .html5-video-container")?.nextSibling ?? null;
+  host.insertBefore(ambientLayer, mode === "fullscreen" ? afterVideo : null);
+  if (mode !== "home") {
+    ambientExtensionContext = createYouTubeAmbientCanvas(
+      width + AMBIENT_EXTENSION_PADDING * 2,
+      height + AMBIENT_EXTENSION_PADDING * 2,
+    ).getContext("2d", { alpha: false });
+  }
+  if (mode === "watch") {
+    ambientPlayerFill = document.createElement("div");
+    ambientPlayerFill.className = "mfc-ambient-player-fill";
+    ambientPlayerFill.hidden = true;
+    ambientPlayerFill.setAttribute("aria-hidden", "true");
+    const fillCanvas = createYouTubeAmbientCanvas(width, height);
+    ambientPlayerFillContext = fillCanvas.getContext("2d", { alpha: false });
+    ambientPlayerFill.append(fillCanvas);
+    ambientPlayer.insertBefore(ambientPlayerFill, afterVideo);
+    window.addEventListener("scroll", updateYouTubeAmbientGeometry, { passive: true });
+  }
 }
 
 function syncYouTubeAmbientLight() {
@@ -346,10 +507,10 @@ function syncYouTubeAmbientLight() {
     // Reuse its last texture without retaining a video or running a draw loop.
     if (ambientVideo || !ambientLayer?.isConnected) {
       stopYouTubeAmbientLight();
-      if (ambientHomeCanvas) {
+      if (ambientHomeSample) {
         ambientHost = html;
-        mountYouTubeAmbientLayer(html, false, ambientHomeCanvas);
-        ambientLayer.classList.add("is-ready");
+        mountYouTubeAmbientLayer(html, "home", ambientHomeSample);
+        if (paintYouTubeAmbientTexture()) ambientLayer.classList.add("is-ready");
       }
     }
     if (ambientPaintedSoftness !== activeSettings.youtube.ambientSoftness)
@@ -357,6 +518,7 @@ function syncYouTubeAmbientLight() {
     return Boolean(miniPlayer);
   }
   const fullscreen = isYouTubeAmbientFullscreen(player);
+  const mode = fullscreen ? "fullscreen" : home ? "home" : "watch";
   const host = fullscreen ? player : html;
   if (
     !player ||
@@ -370,6 +532,7 @@ function syncYouTubeAmbientLight() {
     player === ambientPlayer &&
     host === ambientHost &&
     video === ambientVideo &&
+    mode === ambientMode &&
     ambientLayer?.isConnected
   ) {
     refreshYouTubeAmbientFrame();
@@ -380,7 +543,7 @@ function syncYouTubeAmbientLight() {
   ambientHost = host;
   ambientVideo = video;
   ambientBuffering = video.readyState < 2;
-  mountYouTubeAmbientLayer(host, fullscreen);
+  mountYouTubeAmbientLayer(host, mode);
   for (const event of ["playing", "pause", "seeked", "loadeddata"]) {
     video.addEventListener(event, refreshYouTubeAmbientFrame);
   }
@@ -415,6 +578,7 @@ function syncYouTubeAmbientLight() {
   observeVideoContainer();
   ambientResizeObserver = new ResizeObserver(updateYouTubeAmbientGeometry);
   ambientResizeObserver.observe(player);
+  ambientResizeObserver.observe(video);
   if (!fullscreen && typeof IntersectionObserver === "function") {
     // Pause sampling while the player is scrolled out of view (e.g. reading comments).
     ambientVisibilityObserver = new IntersectionObserver((entries) => {
